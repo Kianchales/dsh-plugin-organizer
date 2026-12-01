@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-organizer",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "description": "DSH 插件分类管理：给已安装插件打多标签（标签即分类），标签可配色与排序，分组组头带计数与整组启停；右键即可打标签、并在菜单里输入名字直接新建标签，标签本身也能右键改名/改色/删除；支持批量打标签、批量启停、备注与备案清单导出。Category organizer for DeepSeek Harness plugins.",
   "icon": "./icon.svg",
