@@ -1,0 +1,38 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 构建产物
+dist/
+build/
+*.tgz
+
+# 日志与临时文件
+*.log
+logs/
+npm-debug.log*
+pnpm-debug.log*
+.tmp/
+tmp/
+
+# 环境与密钥
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 测试与覆盖率
+coverage/
+.nyc_output/
+
+# 本地探针脚本（一次性排查用，不入库）
+_probe-*.mjs
+_probe/

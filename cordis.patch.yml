@@ -1,0 +1,16 @@
+# dsh-plugin-organizer bundle patch：把一个「双面」插件行插入 profile 花名册。
+#
+# 与 dsh-config-manager 完全同一套机制（已在其 cordis.patch.yml 里核对过格式）：
+#   - 行 id 必须与宿主入口 lib/index.js 的 `export const name` 逐字一致；
+#   - name 是本包名，宿主 `exports["."]` 起在宿主进程里，`dsh.client` 让浏览器
+#     `exports["./client"]` 那一面在 Web GUI 里加载；
+#   - 激活方式（二选一）：
+#       dsh plugin --profile <name> add dsh-plugin-organizer      # 已发布
+#       dsh plugin --profile <name> add link:<绝对路径>            # 本地调试
+#     或在工作区内用 plugin_manager install_bundle 指定本目录。
+#
+# 注意：CLI 是否把它写进 profile 的 dsh.profile.bundles，判据是包清单里有没有
+# dsh.bundle.patch（package.json 有，指向本文件）。缺这个字段就只会当普通依赖。
+- insert:
+    - id: plugin-organizer
+      name: 'dsh-plugin-organizer'

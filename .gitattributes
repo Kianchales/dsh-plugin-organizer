@@ -1,0 +1,15 @@
+# 统一换行：仓库内一律 LF，检出到 Windows 也用 LF
+# （本包是 ESM 源码，跨平台一致比 CRLF 更重要）
+* text=auto eol=lf
+
+# 二进制文件不做换行转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.zip binary
+*.tgz binary
