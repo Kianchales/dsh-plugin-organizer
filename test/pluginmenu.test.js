@@ -27,6 +27,9 @@ const t = (key) => {
         'tag.none': '未分类',
         'done.toggle': '已{action}：{name}（{mode}，备份 {backup}）',
         'tag.saved': '标签已保存',
+        'menu.newTagDone': '已新建标签「{tag}」并打给 {n} 个插件',
+        'menu.newTagReused': '标签「{tag}」已存在，已打给 {n} 个插件',
+        'menu.newTagEmpty': '输入标签名后回车',
     };
     return dict[key] ?? key;
 };
@@ -36,7 +39,7 @@ function loadBuildPluginMenu() {
     const end = SRC.indexOf('/* </pluginmenu> */');
     assert.ok(start >= 0 && end > start, 'client.js 里必须保留 <pluginmenu> 标记');
     const source = SRC.slice(start, end);
-    for (const name of ['pluginByName', 'menuWrite', 'buildPluginMenu']) {
+    for (const name of ['pluginByName', 'menuWrite', 'buildPluginMenu', 'menuNames', 'submitNewTag']) {
         assert.match(source, new RegExp(`function ${name}\\(`), `<pluginmenu> 段里必须有 ${name}`);
     }
     const prelude = [
@@ -48,13 +51,16 @@ function loadBuildPluginMenu() {
         'const notices = [];',
         'const menuBridge = { notify: (text, ok) => notices.push([text, ok]), open: null };',
         'const tt = (translator, key) => translator(key);',
-        'const api = { calls: [],',
+        'const api = { calls: [], createResult: null, createError: null,',
         '  bulkTags: (...args) => (api.calls.push(["bulkTags", ...args]), Promise.resolve({})),',
-        '  bulkToggle: (...args) => (api.calls.push(["bulkToggle", ...args]), Promise.resolve({ mode: "batch", backup: "patch.yml.bak" })) };',
+        '  bulkToggle: (...args) => (api.calls.push(["bulkToggle", ...args]), Promise.resolve({ mode: "batch", backup: "patch.yml.bak" })),',
+        '  createTag: (...args) => { api.calls.push(["createTag", ...args]);',
+        '    if (api.createError !== null) return Promise.reject(api.createError);',
+        '    return Promise.resolve(api.createResult ?? { ok: true, created: true, tag: { id: "x", name: args[1] }, count: args[0].length }); } };',
     ].join('\n');
     // eslint-disable-next-line no-new-func
     return new Function(
-        `${prelude}\n${source}\nreturn { buildPluginMenu, menuWrite, api, announcements, notices, menuBridge };`,
+        `${prelude}\n${source}\nreturn { buildPluginMenu, menuWrite, menuNames, submitNewTag, api, announcements, notices, menuBridge };`,
     )();
 }
 
@@ -71,7 +77,7 @@ function loadTriggers() {
 }
 
 const box = loadBuildPluginMenu();
-const { buildPluginMenu } = box;
+const { buildPluginMenu, menuNames, submitNewTag } = box;
 const { buildRowTrigger, menuTriggers } = loadTriggers();
 
 const TAGS = [
@@ -234,4 +240,78 @@ test('menuTriggers：没服务返回 null，抛错的也返回 null，正常时�
     assert.equal(menuTriggers(() => ({})), null, '缺 getTriggerProps 时不该返回坏东西');
     const factory = () => ({ onContextMenu: () => {} });
     assert.equal(menuTriggers(() => ({ getTriggerProps: factory })), factory);
+});
+
+/* ------------------------------------------- 菜单里的「新建标签并打上」 */
+
+test('menuNames：优先整批勾选，退回单行，空目标给空数组', () => {
+    assert.deepEqual(menuNames({ name: 'a', names: ['a', 'b'] }), ['a', 'b']);
+    assert.deepEqual(menuNames({ name: 'a', names: [] }), ['a'], '空 names 要退回这一行');
+    assert.deepEqual(menuNames({ name: 'a' }), ['a']);
+    assert.deepEqual(menuNames({}), []);
+    assert.deepEqual(menuNames(undefined), []);
+});
+
+test('menuNames：也吃完整 target —— contextMenu.content 槽位传的是 { kind, value }', () => {
+    // 这一条是冒烟测试抓出来的真 bug：注册表给 resolve() 的是 target.value，
+    // 但槽位收到的是完整 target，不剥一层就会让输入框永远禁用。
+    assert.deepEqual(menuNames({ kind: 'plugin', value: { name: 'a', names: ['a', 'b'] } }), ['a', 'b']);
+    assert.deepEqual(menuNames({ kind: 'plugin', value: { name: 'a' } }), ['a']);
+    assert.deepEqual(menuNames({ kind: 'plugin', value: {} }), []);
+    assert.deepEqual(menuNames({ kind: 'plugin', value: null }), []);
+});
+
+test('submitNewTag：建标签并打给整批，成功后广播 + Toast', async () => {
+    box.api.calls.length = 0;
+    box.notices.length = 0;
+    box.announcements.length = 0;
+    box.api.createResult = { ok: true, created: true, tag: { id: 'new-1', name: '  测试 ' }, count: 2 };
+
+    const result = await submitNewTag('  测试 ', ['a-plugin', 'b-plugin'], t);
+
+    assert.equal(result.ok, true);
+    assert.equal(result.created, true);
+    // 名字要 trim 后再发，别把用户敲的空格存进注册表
+    assert.deepEqual(box.api.calls, [['createTag', ['a-plugin', 'b-plugin'], '测试']]);
+    assert.equal(box.announcements.length, 1, '写完要广播，界面才会重拉');
+    assert.deepEqual(box.notices, [['已新建标签「  测试 」并打给 2 个插件', true]]);
+});
+
+test('submitNewTag：同名标签已存在时用「已存在」的文案，不谎报新建', async () => {
+    box.notices.length = 0;
+    box.api.createResult = { ok: true, created: false, tag: { id: 'ops', name: '运维' }, count: 1 };
+
+    const result = await submitNewTag('运维', ['a-plugin'], t);
+
+    assert.equal(result.ok, true);
+    assert.equal(result.created, false);
+    assert.deepEqual(box.notices, [['标签「运维」已存在，已打给 1 个插件', true]]);
+});
+
+test('submitNewTag：空名字不发请求（不靠服务端挡）', async () => {
+    box.api.calls.length = 0;
+    const result = await submitNewTag('   ', ['a-plugin'], t);
+    assert.deepEqual(result, { ok: false, reason: 'empty' });
+    assert.deepEqual(box.api.calls, []);
+});
+
+test('submitNewTag：没有可打的插件时不发请求', async () => {
+    box.api.calls.length = 0;
+    const result = await submitNewTag('测试', [], t);
+    assert.deepEqual(result, { ok: false, reason: 'no-plugin' });
+    assert.deepEqual(box.api.calls, []);
+});
+
+test('submitNewTag：失败也广播（可能建了标签没打上），错误带上 failureLabel', async () => {
+    box.api.calls.length = 0;
+    box.announcements.length = 0;
+    box.api.createError = Object.assign(new Error('标签名不能为空'), { code: 'bad-tag-name' });
+
+    const result = await submitNewTag('x', ['a-plugin'], t);
+
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, 'failed');
+    assert.equal(result.error.failureLabel, '操作没有生效');
+    assert.equal(box.announcements.length, 1, '失败后界面也得重拉，可能已经建了标签');
+    box.api.createError = null;
 });

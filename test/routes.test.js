@@ -45,10 +45,10 @@ async function collectRoutes() {
     return registered;
 }
 
-test('8 条端点全部注册', async () => {
+test('9 条端点全部注册', async () => {
     const routes = await collectRoutes();
     const paths = routes.map((route) => route.path);
-    assert.equal(routes.length, 8, `应为 8 条路由，实际 ${routes.length}：${JSON.stringify(paths)}`);
+    assert.equal(routes.length, 9, `应为 9 条路由，实际 ${routes.length}：${JSON.stringify(paths)}`);
 });
 
 test('端点路径与预期一一对应', async () => {
@@ -64,6 +64,7 @@ test('端点路径与预期一一对应', async () => {
         '/api/dsh-plugin-organizer/toggle',
         '/api/dsh-plugin-organizer/bulkTags',
         '/api/dsh-plugin-organizer/bulkToggle',
+        '/api/dsh-plugin-organizer/createTag',
     ].sort();
 
     assert.deepEqual(got, expected);

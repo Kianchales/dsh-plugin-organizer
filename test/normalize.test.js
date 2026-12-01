@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-    normalizeMeta, normalizeNote, normalizeTagId, normalizeTags,
+    normalizeMeta, normalizeNote, normalizeTagId, normalizeTags, slugifyTagId,
 } from '../lib/store.js';
 
 /**
@@ -55,4 +55,40 @@ test('normalizeMeta：三个可选字段各自裁剪，未知字段不进来', (
     assert.deepEqual(normalizeMeta({ unknown: 'nope' }), {});
     assert.deepEqual(normalizeMeta(null), {});
     assert.deepEqual(normalizeMeta('str'), {});
+});
+
+test('slugifyTagId：英文名压成短横线 id', () => {
+    assert.equal(slugifyTagId('Build Tools'), 'build-tools');
+    assert.equal(slugifyTagId('  UI  '), 'ui');
+    assert.equal(slugifyTagId('a_b.c'), 'a-b-c');
+    assert.equal(slugifyTagId('--x--'), 'x', '首尾短横线要削掉');
+});
+
+test('slugifyTagId：纯中文压不出字母就退成 tag 兜底', () => {
+    assert.equal(slugifyTagId('运维'), 'tag', '中文名建 id 时不该返回 undefined');
+    assert.equal(slugifyTagId('界面'), 'tag');
+    assert.equal(slugifyTagId('🚀'), 'tag');
+    assert.equal(slugifyTagId(''), 'tag');
+    assert.equal(slugifyTagId(null), 'tag');
+});
+
+test('slugifyTagId：撞名时递增后缀，不覆盖已有标签', () => {
+    assert.equal(slugifyTagId('运维', new Set(['tag'])), 'tag-2');
+    assert.equal(slugifyTagId('运维', new Set(['tag', 'tag-2'])), 'tag-3');
+    assert.equal(slugifyTagId('ops', new Set(['ops'])), 'ops-2');
+    assert.equal(slugifyTagId('ops', new Set(['ops', 'ops-2', 'ops-3'])), 'ops-4');
+});
+
+test('slugifyTagId：结果必定合法且不超长（要被界面当 key 用）', () => {
+    const long = 'a'.repeat(80);
+    const id = slugifyTagId(long);
+    assert.ok(id.length <= 31, `id 不能超过 31 字符，实际 ${id.length}`);
+    assert.equal(normalizeTagId(id), id, '派生出来的 id 必须能通过正式校验');
+
+    // 截断后再撞名，后缀不能让结果越界
+    const crowded = new Set(['a'.repeat(31)]);
+    const next = slugifyTagId(long, crowded);
+    assert.ok(next.length <= 31, `带后缀也不能超长，实际 ${next.length}`);
+    assert.equal(normalizeTagId(next), next);
+    assert.ok(!crowded.has(next));
 });
