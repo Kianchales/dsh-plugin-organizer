@@ -5,10 +5,10 @@
 > **一个维度就够**：早期版本同时有「分组（单选）」和「标签（多选）」，两套语义重叠、用户要记两次。现在**标签即分类**，一个插件可以贴多个标签，筛选、卡片、按标签分组列示全部围绕这一套。
 
 - 目标 DSH：`>=0.2.2-rc.1 <0.3.0`（本机 0.2.2-rc.5）
-- 当前版本：`0.5.0`
+- 当前版本：`0.6.0`
 - 状态：**已安装（junction 到本目录），改动重启 DSH 生效**
 
-> **标签交互对齐 [WH3-Mod-Manager](https://github.com/Shazbot/WH3-Mod-Manager)**：分类是用户自定义的有序注册表、每个分类一色、组头带彩色徽章与计数、整组一键启停。差异只有一处 —— 我们用 ↑/↓ 排序而不是拖拽（不引入拖拽库，键盘也能用）。打标签本身照 WH3 的做法做成**右键菜单**，不用先点 ▾ 展开再进选择器。
+> **标签交互对齐 [WH3-Mod-Manager](https://github.com/Shazbot/WH3-Mod-Manager)**：分类是用户自定义的有序注册表、每个分类一色、组头带彩色徽章与计数、整组一键启停。差异只有一处 —— 我们用 ↑/↓ 排序而不是拖拽（不引入拖拽库，键盘也能用）。打标签本身照 WH3 的做法做成**右键菜单**，不用先点 ▾ 展开再进选择器；**插件和标签都能右键**：插件行管「贴哪个标签」，标签本身管「这个名字/颜色/要不要留」。
 
 ## 一、它长在哪里
 
@@ -36,7 +36,8 @@
 12. **备案清单导出**：一键生成 Markdown（按标签顺序分组、未分类单列、含版本/作者/状态/备注/标签），可下载 `.md` 或复制全文。
 13. **右键打标签**：**右键任意插件行**直接弹出标签菜单 —— 注册表里的标签全部列出，已打上的带 ✓，点一下即打上 / 取消，不用先点 ▾ 展开。菜单还会带上「清空标签」与「启用/停用」；若该行在批量勾选里，动作自动作用到**整批勾选**。菜单项带标签颜色圆点。走宿主自带的 `@deepseek-ai/dsh-client-ui-context-menu`（自定义 target `plugin`），不自己造浮层，所以与宿主菜单的键盘（Shift+F10 / 菜单键）、焦点与关闭逻辑完全一致。菜单动作统一走批量端点，一次写入、只留一份 `.bak`。
 14. **右键新建标签**：菜单顶部就是一个输入框 —— 输入名字、回车，标签**当场建好并直接打给这一行**（勾选状态下打给整批）。不必先去标签管理卡片想一个 id：id 由名字自动派生（中文名压不出字母数字时用 `tag` 兜底、撞名自动加 `-2`/`-3`），同名标签自动复用而不是报错。建标签与打标签在同一次事务里，不会留下孤儿标签。输入法组合中的回车是选词，不会被误当提交。
-15. **Agent 工具** `plugin_organizer`：`action = state | pluginTags | tag | note | meta | toggle`，与界面走同一套实现。`tagAction` 支持 `create / rename / delete / color / reorder`。批量操作与右键菜单目前只在界面提供。
+15. **右键管标签**：**右键任意标签**（标签卡片、组头徽章、插件行上的小标签、标签管理里的一行，全都可右键）弹出标签菜单 —— 顶部是改名输入框（回车即改，没改动就不写盘），中间「改颜色」子菜单列出 12 色调色板（当前色带 ✓，点一下所有地方同时变色），末尾「删除标签」收在**两级确认**子菜单里（第二级会念出标签名，防误删）。删标签会级联把它从所有插件上摘掉；已删标签的残留条目右键只回一条提示，不会崩。
+16. **Agent 工具** `plugin_organizer`：`action = state | pluginTags | tag | note | meta | toggle`，与界面走同一套实现。`tagAction` 支持 `create / rename / delete / color / reorder`。批量操作与右键菜单目前只在界面提供。
 
 ## 三、安装
 
@@ -77,6 +78,9 @@ dsh plugin --profile desktop add "D:\Git-data\dsh-project\dsh-plugin-organizer"
 21. 右键行后用键盘 `Shift+F10` 也能打开菜单（焦点落在该行上时）。
 22. **右键任意插件行 → 菜单顶部输入一个从没建过的名字 → 回车** → 提示「已新建标签「X」并打给 1 个插件」，该行立刻出现新标签，标签注册表里也多了它（`state.json` 的 `tags[]`）。再输入同一个名字 → 提示「标签「X」已存在，已打给…」，注册表**不会**多出第二个同名标签。
 23. 右键菜单输入框里用中文输入法打字 → 选词时按回车**不会**误提交（组合中的回车是选词）。
+24. **右键任意标签卡片 / 组头徽章 / 插件行上的小标签** → 弹出标签菜单，首行是「「标签名」」，下面有「改颜色」与「删除标签」。
+25. 菜单里「改颜色」→ 点另一个色块 → 标签卡、组头、插件行小标签、标签管理行**同时变色**；刷新后仍是新色。
+26. 菜单顶部输入新名字（如把「运维」改成「日常运维」）→ 回车 → 所有出现该标签的地方都变了；再打开菜单、不输入直接回车 → 不写盘也不报错。菜单里「删除标签」→ 必须点第二级「确认删除「X」」才真删，插件上该标签同时消失。
 
 ## 五、边界与风险
 
@@ -93,7 +97,9 @@ dsh plugin --profile desktop add "D:\Git-data\dsh-project\dsh-plugin-organizer"
 - **颜色是白名单**：`normalizeTagColor` 只认调色板里的 id 名或 hex，其余一律回落灰 —— 防止借颜色字段把任意字符串写进 `state.json`。0.2.0 用过的三个旧自定义色会在读盘时迁移到最接近的调色板颜色，不会变灰。
 - **折叠状态不落盘**：分组折叠只是阅读辅助，刷新后回到全展开，不写进 `state.json`。
 - **右键菜单依赖宿主服务**：注册的是自定义 target 家族 `plugin`（target 值只是 `{ name, names }` 这样的不可变标识），与宿主会话 / 工作区菜单互不干扰。`useContextMenu` 没注进来时退回自己的 `onContextMenu`，右键仍能开菜单；服务整个不可用则右键没有反应，其余功能不受影响。
-- **菜单输入框走 `contextMenu.content` 槽位**：宿主把该槽位的渲染结果放在 `<Menu>` 内部的 items 之后（`View.tsx` 的 children），并同时传完整 target 与 `dismiss`。槽位的 key 必须与 `target.kind` 一致（`plugin`），否则不渲染。注意该槽位收到的是**完整** target（`{ kind, value }`），而菜单贡献的 `resolve()` 收到的是 `target.value` —— 两处取值统一由 `menuNames()` 剥层处理，改这里时别只改一边。
+- **菜单输入框走 `contextMenu.content` 槽位**：宿主把该槽位的渲染结果放在 `<Menu>` 内部的 items 之后（`View.tsx` 的 children），并同时传完整 target 与 `dismiss`。槽位的 key 必须与 `target.kind` 一致（`plugin` / `tag`），否则不渲染。注意该槽位收到的是**完整** target（`{ kind, value }`），而菜单贡献的 `resolve()` 收到的是 `target.value` —— 两处取值统一由 `menuNames()` / `tagRef()` 剥层处理，改这里时别只改一边。
+- **标签是第二个 target 家族**：注册的是自定义 target `tag`（值 `{ id, name, color }`），菜单贡献 id 是 `plugin-organizer.tag-actions`。同一个 target kind 下没有 id 冲突，因此与插件行菜单互不干扰；但**删除标签的动作必须走子菜单**，因为宿主菜单对「有 children 的项」不会触发 `run`，这正好被用来做两级确认，不依赖自己维护确认状态。
+- **改名不是改 id**：`rename` 只写 `tags[].name`，`id` 保持不变，所以已打上的标签不会因为改名而丢失。改名为空会被后端 400 拒绝（`bad-tag-name`）；名字没变化时前端直接关闭菜单、不发请求。
 - **新建标签由名字派生 id**：`slugifyTagId` 把名字压成 `[a-z0-9-]`，纯中文压不出字母数字时用 `tag`；撞名依次试 `-2`/`-3`。因此中文标签的 id 会是 `tag`、`tag-2` 这类无语义串 —— id 只做内部键，界面显示的一直是标签名。
 - **建标签与打标签同事务**：`/createTag` 在同一个 `store.update` 里既建标签又写 `pluginTags`，且插件名校验发生在事务之前，所以不存在「建了标签却没打上、还留个孤儿标签」的中间态。
 - **菜单里的写操作全部走批量端点**：一个插件算「长度 1 的批量」，因此右键改标签/启停同样是「一次写入、一份 `.bak`」。
@@ -109,14 +115,14 @@ dsh-plugin-organizer/
 ├── icon.svg
 ├── locale/{zh,en}.json   # meta.title / meta.description / meta.detail
 ├── docs/PLAN.md          # 迭代方案（Phase 0–3）
-├── test/                 # node --test，95 个用例
+├── test/                 # node --test，105 个用例
 │   ├── autotag.test.js       # 打分制多标签归类
 │   ├── normalize.test.js     # 标签/备注/资料规范化 + 标签 id 派生
 │   ├── tag-color.test.js     # 调色板白名单与旧色迁移
 │   ├── reorder.test.js       # 标签排序（宽松不丢标签）
 │   ├── grouping.test.js      # 分组分桶（未分类在前、不漏人）
 │   ├── markdown.test.js      # 备案清单导出
-│   ├── pluginmenu.test.js    # 右键菜单内容、手势绑定、菜单内新建标签
+│   ├── pluginmenu.test.js    # 右键菜单：插件行 / 菜单内新建标签 / 标签自身管理
 │   ├── createtag.test.js     # POST /createTag 端到端（含同名复用、孤儿标签）
 │   ├── patch-layer.test.js   # patch 行级改写
 │   ├── bulk-toggle.test.js   # 批量启停折叠为一次写入
@@ -128,7 +134,7 @@ dsh-plugin-organizer/
     ├── inventory.js      # 读 profile 磁盘 -> 插件清单（含子插件归父）
     ├── store.js          # state.json 读写（v3 单维度：标签即分类）
     ├── patchfile.js      # cordis.patch.yml 的计划/落盘（含批量）
-    └── client.js         # 三个插槽 + 右键菜单与菜单输入框 + 全部 React 组件
+    └── client.js         # 三个插槽 + 两份右键菜单（插件行 / 标签）+ 全部 React 组件
 ```
 
 ## 七、开发

@@ -30,6 +30,12 @@ const t = (key) => {
         'menu.newTagDone': '已新建标签「{tag}」并打给 {n} 个插件',
         'menu.newTagReused': '标签「{tag}」已存在，已打给 {n} 个插件',
         'menu.newTagEmpty': '输入标签名后回车',
+        'menu.tagMissing': '这个标签已经不在了',
+        'menu.tagColor': '改颜色',
+        'menu.tagDelete': '删除标签',
+        'menu.tagDeleteConfirm': '确认删除「{name}」',
+        'menu.tagDeleted': '已删除标签：{name}',
+        'tag.colorHint': '点色块即时改色，所有地方一起生效。',
     };
     return dict[key] ?? key;
 };
@@ -39,7 +45,7 @@ function loadBuildPluginMenu() {
     const end = SRC.indexOf('/* </pluginmenu> */');
     assert.ok(start >= 0 && end > start, 'client.js 里必须保留 <pluginmenu> 标记');
     const source = SRC.slice(start, end);
-    for (const name of ['pluginByName', 'menuWrite', 'buildPluginMenu', 'menuNames', 'submitNewTag']) {
+    for (const name of ['pluginByName', 'menuWrite', 'buildPluginMenu', 'menuNames', 'submitNewTag', 'tagRef', 'buildTagMenu']) {
         assert.match(source, new RegExp(`function ${name}\\(`), `<pluginmenu> 段里必须有 ${name}`);
     }
     const prelude = [
@@ -49,18 +55,19 @@ function loadBuildPluginMenu() {
         'const announcements = [];',
         'const announceChange = () => announcements.push(Date.now());',
         'const notices = [];',
-        'const menuBridge = { notify: (text, ok) => notices.push([text, ok]), open: null };',
+        'const menuBridge = { notify: (text, ok) => notices.push([text, ok]), open: null, state: null };',
         'const tt = (translator, key) => translator(key);',
         'const api = { calls: [], createResult: null, createError: null,',
         '  bulkTags: (...args) => (api.calls.push(["bulkTags", ...args]), Promise.resolve({})),',
         '  bulkToggle: (...args) => (api.calls.push(["bulkToggle", ...args]), Promise.resolve({ mode: "batch", backup: "patch.yml.bak" })),',
+        '  tag: (...args) => (api.calls.push(["tag", ...args]), Promise.resolve({ ok: true })),',
         '  createTag: (...args) => { api.calls.push(["createTag", ...args]);',
         '    if (api.createError !== null) return Promise.reject(api.createError);',
         '    return Promise.resolve(api.createResult ?? { ok: true, created: true, tag: { id: "x", name: args[1] }, count: args[0].length }); } };',
     ].join('\n');
     // eslint-disable-next-line no-new-func
     return new Function(
-        `${prelude}\n${source}\nreturn { buildPluginMenu, menuWrite, menuNames, submitNewTag, api, announcements, notices, menuBridge };`,
+        `${prelude}\n${source}\nreturn { buildPluginMenu, buildTagMenu, tagRef, menuWrite, menuNames, submitNewTag, api, announcements, notices, menuBridge };`,
     )();
 }
 
@@ -71,14 +78,16 @@ function loadTriggers() {
     assert.ok(start >= 0 && end > start, 'client.js 里必须保留 menuTriggers / buildRowTrigger');
     const source = SRC.slice(start, end);
     assert.match(source, /function buildRowTrigger\(/, '这段里必须有 buildRowTrigger');
+    assert.match(source, /function buildTagTrigger\(/, '这段里必须有 buildTagTrigger');
     const prelude = 'const menuBridge = { open: null };\n';
     // eslint-disable-next-line no-new-func
-    return new Function(`${prelude}\n${source}\nreturn { buildRowTrigger, menuTriggers };`)();
+    return new Function(`${prelude}\n${source}\nreturn { buildRowTrigger, buildTagTrigger, menuTriggers, menuBridge };`)();
 }
 
 const box = loadBuildPluginMenu();
-const { buildPluginMenu, menuNames, submitNewTag } = box;
-const { buildRowTrigger, menuTriggers } = loadTriggers();
+const { buildPluginMenu, buildTagMenu, tagRef, menuNames, submitNewTag } = box;
+const triggers = loadTriggers();
+const { buildRowTrigger, buildTagTrigger, menuTriggers } = triggers;
 
 const TAGS = [
     { id: 'ops', name: '运维', color: '#4caf7d' },
@@ -314,4 +323,125 @@ test('submitNewTag：失败也广播（可能建了标签没打上），错误�
     assert.equal(result.error.failureLabel, '操作没有生效');
     assert.equal(box.announcements.length, 1, '失败后界面也得重拉，可能已经建了标签');
     box.api.createError = null;
+});
+
+/* ------------------------------------------- 标签自身的右键菜单 */
+
+const TAG_STATE = {
+    tags: [
+        { id: 'ops', name: '运维', color: '#4caf7d', order: 10 },
+        { id: 'ui', name: '界面', color: '#7c5cff', order: 20 },
+    ],
+    palette: [
+        { id: 'slate', hex: '#8a8a8a' },
+        { id: 'red', hex: '#e5484d' },
+        { id: 'emerald', hex: '#4caf7d' },
+    ],
+};
+
+test('tagRef：两种入参形状都吃（resolve 收 value，content 槽位收完整 target）', () => {
+    assert.deepEqual(tagRef({ id: 'ops', name: '运维' }), { id: 'ops', name: '运维', color: undefined });
+    assert.deepEqual(
+        tagRef({ kind: 'tag', value: { id: 'ops', name: '运维', color: '#4caf7d' } }),
+        { id: 'ops', name: '运维', color: '#4caf7d' },
+    );
+    assert.equal(tagRef({ id: '' }), null, '空 id 不算目标');
+    assert.equal(tagRef({}), null);
+    assert.equal(tagRef(undefined), null);
+});
+
+test('标签菜单：首项是不可点的名字标题，然后是改色与删除', () => {
+    const actions = buildTagMenu({ id: 'ops', name: '运维', color: '#4caf7d' }, t, TAG_STATE);
+    assert.equal(actions[0].id, 'head');
+    assert.equal(actions[0].label, '「运维」', '标题要带书名号，让用户确认改的是哪个标签');
+    assert.equal(actions[0].disabled, true, '标题项不可点');
+
+    const color = actions.find((action) => action.id === 'color');
+    assert.ok(color, '必须有改颜色项');
+    assert.equal(color.label, '改颜色');
+    assert.ok(Array.isArray(color.children) && color.children.length === 3, '子菜单列出整份调色板');
+});
+
+test('标签菜单：调色板子项标出当前色（✓），点一下发 color 动作', async () => {
+    const actions = buildTagMenu({ id: 'ops', name: '运维', color: '#4caf7d' }, t, TAG_STATE);
+    const color = actions.find((action) => action.id === 'color');
+
+    const emerald = color.children.find((child) => child.id === 'c-emerald');
+    const red = color.children.find((child) => child.id === 'c-red');
+    assert.equal(emerald.label, '✓ emerald', '当前色要带 ✓');
+    assert.equal(red.label, 'red', '非当前色不带 ✓');
+    assert.equal(emerald.icon.color, '#4caf7d', '子项图标要用该颜色，菜单里才看得出色块');
+
+    box.api.calls.length = 0;
+    await emerald.run();
+    assert.deepEqual(box.api.calls, [['tag', { action: 'color', id: 'ops', color: '#4caf7d' }]]);
+});
+
+test('标签菜单：颜色大小写不影响 ✓ 的判定', () => {
+    const state = { tags: [{ id: 'ops', name: '运维', color: '#4CAF7D' }], palette: TAG_STATE.palette };
+    const actions = buildTagMenu({ id: 'ops', name: '运维', color: '#4CAF7D' }, t, state);
+    const emerald = actions.find((action) => action.id === 'color').children.find((child) => child.id === 'c-emerald');
+    assert.equal(emerald.label, '✓ emerald');
+});
+
+test('标签菜单：删除收在两级子菜单里，第二级才真删', async () => {
+    const actions = buildTagMenu({ id: 'ops', name: '运维', color: '#4caf7d' }, t, TAG_STATE);
+    const del = actions.find((action) => action.id === 'delete');
+    assert.ok(del, '必须有删除项');
+    assert.equal(del.danger, true, '删除是危险操作');
+    assert.equal(del.run, undefined, '父项本身不能点，必须走子菜单确认');
+    assert.equal(del.children.length, 1);
+
+    const confirm = del.children[0];
+    assert.equal(confirm.id, 'confirm');
+    assert.equal(confirm.label, '确认删除「运维」', '确认项要把名字念出来，防止删错');
+    assert.equal(confirm.danger, true);
+
+    box.api.calls.length = 0;
+    await confirm.run();
+    assert.deepEqual(box.api.calls, [['tag', { action: 'delete', id: 'ops' }]]);
+});
+
+test('标签菜单：标签已被删掉时只回一条不可点的提示，不崩', () => {
+    const actions = buildTagMenu({ id: 'ghost', name: '幽灵' }, t, TAG_STATE);
+    assert.equal(actions.length, 1);
+    assert.equal(actions[0].id, 'gone');
+    assert.equal(actions[0].disabled, true);
+    assert.equal(actions[0].label, '这个标签已经不在了');
+});
+
+test('标签菜单：注册表为空 / 调色板为空时也不崩', () => {
+    const empty = buildTagMenu({ id: 'x' }, t, { tags: [], palette: [] });
+    assert.equal(empty[0].id, 'gone');
+
+    const noPalette = buildTagMenu({ id: 'ops' }, t, { tags: TAG_STATE.tags, palette: [] });
+    assert.equal(noPalette.some((action) => action.id === 'color'), false, '没有调色板就不出改色项');
+    assert.ok(noPalette.some((action) => action.id === 'delete'), '删除仍然可用');
+});
+
+test('buildTagTrigger：目标带 kind=tag 与 id/name/color', () => {
+    let captured = null;
+    const props = buildTagTrigger((target) => {
+        captured = target;
+        return { onContextMenu: () => {} };
+    }, { id: 'ops', name: '运维', color: '#4caf7d' });
+
+    assert.equal(typeof props.onContextMenu, 'function');
+    assert.deepEqual(captured, { kind: 'tag', value: { id: 'ops', name: '运维', color: '#4caf7d' } });
+});
+
+test('buildTagTrigger：没有 id 的标签不挂手势（不该凭 id 猜一个不存在的标签）', () => {
+    assert.deepEqual(buildTagTrigger(() => ({ onContextMenu: () => {} }), null), {});
+    assert.deepEqual(buildTagTrigger(() => ({ onContextMenu: () => {} }), {}), {});
+});
+
+test('buildTagTrigger：宿主没给工厂时退回自己的 onContextMenu，并带 kind=tag', () => {
+    const opened = [];
+    // 注意：buildTagTrigger 和 menuBridge 在同一个求值作用域里，要改的是那份。
+    triggers.menuBridge.open = (target, point) => opened.push([target, point]);
+    const props = buildTagTrigger(null, { id: 'ui', name: '界面', color: '#7c5cff' });
+    const event = { clientX: 12, clientY: 34, preventDefault() {}, stopPropagation() {} };
+    props.onContextMenu(event);
+    assert.deepEqual(opened, [[{ kind: 'tag', value: { id: 'ui', name: '界面', color: '#7c5cff' } }, { x: 12, y: 34 }]]);
+    triggers.menuBridge.open = null;
 });
