@@ -5,7 +5,8 @@
 > **一个维度就够**：早期版本同时有「分组（单选）」和「标签（多选）」，两套语义重叠、用户要记两次。现在**标签即分类**，一个插件可以贴多个标签，筛选、卡片、按标签分组列示全部围绕这一套。
 
 - 目标 DSH：`>=0.2.2-rc.1 <0.3.0`（本机 0.2.2-rc.5）
-- 状态：**已安装（symlink 到本目录），改动重启 DSH 生效**
+- 当前版本：`0.2.0`
+- 状态：**已安装（junction 到本目录），改动重启 DSH 生效**
 
 ## 一、它长在哪里
 
@@ -19,7 +20,7 @@
 
 ## 二、功能
 
-1. **标签（＝分类，多选）**：内置 6 个（MCP / 市场 / 界面 / 会话 / 运维 / 工具）。首次打开时按包名/描述正则给一个**初始标签**（`tagSource = auto`），一旦你手工改过就再也不会被规则覆盖（`tagSource = manual`）。自动结果不写盘，只做显示。
+1. **标签（＝分类，多选）**：内置 6 个（MCP / 市场 / 界面 / 会话 / 运维 / 工具）。首次打开时按**关键词打分**给 0–2 个初始标签（`tagSource = auto`）：包名权重 3、描述权重 1，总分达 3 才入选，同分按注册表顺序。一旦你手工改过就再也不会被规则覆盖（`tagSource = manual`）；**手工清空 = 明确标为未分类**（`tagSource = manual-empty`），同样不会被自动规则重新贴回去。自动结果不写盘，只做显示。
 2. **四列表格**：中文名 / 英文名（别称）+ 版本 / 作者 / 标签，一个插件占一行。点 ▾ 展开才出现编辑区。
 3. **资料覆盖**：中文名、别称、作者都可改，只存用户覆盖值，不改包本身。
 4. **备注**：每个插件一条，最长 500 字，失焦/回车才写盘。
@@ -28,7 +29,9 @@
 7. **标签管理**：新建 / 改名 / 删除。删除会级联把该标签从所有插件上摘掉。
 8. **状态**：区分「正常启用」「你在补丁层停用」「所属 bundle 停用」「包缺失」四种来源，不是简单的开关。
 9. **一键启停**：改 profile 的 `cordis.patch.yml`。默认只返回**计划**（改哪一行、update 还是 append、文件末 14 行预览），必须 `confirm: true` 才落盘。
-10. **Agent 工具** `plugin_organizer`：`action = state | pluginTags | tag | note | meta | toggle`，与界面走同一套实现。
+10. **批量操作**：勾选若干插件（表头可全选当前可见项）后，底部出现操作条 —— **批量写标签**（追加 / 移除 / 覆盖为，一次写入）与**批量启停**（同样带二次确认，整批只备份一次、只写一次 `cordis.patch.yml`）。单次上限 100 个。
+11. **备案清单导出**：一键生成 Markdown（按标签分组、未分类单列、含版本/作者/状态/备注/标签），可下载 `.md` 或复制全文。
+12. **Agent 工具** `plugin_organizer`：`action = state | pluginTags | tag | note | meta | toggle`，与界面走同一套实现。批量操作目前只在界面提供。
 
 ## 三、安装
 
@@ -36,10 +39,10 @@
 # 方式一：DSH 内置（推荐）
 # plugin_manager install_bundle，target 指向本目录
 # 方式二：CLI
-dsh plugin --profile desktop add "D:\dsh-project\dsh自身相关\dsh-plugin-organizer"
+dsh plugin --profile desktop add "D:\Git-data\dsh-project\dsh-plugin-organizer"
 ```
 
-**本机已装**：`dsh.profile.bundles` 里有 `dsh-plugin-organizer`，规格是 `link:D:/dsh-project/dsh自身相关/dsh-plugin-organizer`（symlink，改源码即时可见）。
+**本机已装**：`dsh.profile.bundles` 里有 `dsh-plugin-organizer`，规格是 `link:D:/Git-data/dsh-project/dsh-plugin-organizer`（junction，改源码即时可见）。
 
 - **宿主侧代码（`lib/index.js`、`lib/store.js` 等）改动必须彻底退出 DSH 再启动** —— ESM 模块已在进程里驻留，热改不生效。
 - **客户端代码（`lib/client.js`）** 由 DSH 启动时 compose 一次并缓存，同样需要重启。
@@ -56,6 +59,9 @@ dsh plugin --profile desktop add "D:\dsh-project\dsh自身相关\dsh-plugin-orga
 8. 停用后界面状态变成「你在补丁层停用」，再点「启用」应能删掉该 `disabled:` 行。
 9. `GET http://127.0.0.1:<当前端口>/api/dsh-plugin-organizer/state` 返回 JSON；非回环地址访问应得 403 `loopback-only`。
 10. agent 侧：`plugin_organizer({ action: "state" })` 应返回同一份清单。
+11. 勾选 3 个插件 → 批量写标签（追加「运维」）→ 三个插件都多出该标签，刷新后仍在。
+12. 勾选 2 个插件 → 批量停用 → 点确认后 `cordis.patch.yml` 里两条各多一行 `disabled: true`，且**只生成一个** `.bak-*` 备份。
+13. 点「导出备案清单」→ 预览按标签分组；下载的 `.md` 打开后中文正常、未分类插件在单独一节。
 
 ## 五、边界与风险
 
@@ -65,6 +71,9 @@ dsh plugin --profile desktop add "D:\dsh-project\dsh自身相关\dsh-plugin-orga
 - **包名白名单**：写盘前校验 `^(@scope/)?name$` 形式，拒绝路径穿越。
 - **回环围栏**：所有端点只接受 127.0.0.1 / ::1 来源。
 - **核心 bundle 不算「包缺失」**：`@deepseek-ai/*` 由 DSH 自带、不在 profile 的 `node_modules` 里，界面标「随 DSH 安装」而不是报红。
+- **内置 bundle 的疑问点仍显示灰点**：内置包的状态点跟随其真实 `enabled`（正常启用为绿）；「内置」是身份不是异常，由卡片徽章单独标注。
+- **批量写标签一次落盘**：勾选 N 个插件只做一次 `state.json` 读改写，不会出现改了一半的状态。
+- **批量启停同样只备份一次**：N 个插件的改动折叠进同一份 `cordis.patch.yml` 文本，`applyToggle` 只调用一次。
 - **合并的代价**：两个上游仓库的更新不会自动进来；插槽故障域变宽（已用独立 try/catch 缓解）。
 
 ## 六、文件结构
@@ -75,11 +84,26 @@ dsh-plugin-organizer/
 ├── cordis.patch.yml      # 插入 plugin-organizer 这一行
 ├── icon.svg
 ├── locale/{zh,en}.json   # meta.title / meta.description / meta.detail
+├── docs/PLAN.md          # 迭代方案（Phase 0–3）
+├── test/                 # node --test，31 个用例
+│   ├── autotag.test.js       # 打分制多标签归类
+│   ├── normalize.test.js     # 标签/备注/资料规范化
+│   ├── patch-layer.test.js   # patch 行级改写
+│   ├── bulk-toggle.test.js   # 批量启停折叠为一次写入
+│   └── store.test.js         # state.json 读写与迁移
 └── lib/
-    ├── index.js          # 宿主：6 条路由 + plugin_organizer 工具
+    ├── index.js          # 宿主：8 条路由 + plugin_organizer 工具
     ├── http.js           # 回环围栏、方法白名单、JSON 读写
     ├── inventory.js      # 读 profile 磁盘 -> 插件清单（含子插件归父）
     ├── store.js          # state.json 读写（v3 单维度：标签即分类）
-    ├── patchfile.js      # cordis.patch.yml 的计划/落盘
+    ├── patchfile.js      # cordis.patch.yml 的计划/落盘（含批量）
     └── client.js         # 三个插槽 + 全部 React 组件
 ```
+
+## 七、开发
+
+```bash
+node --test          # 全部测试（必须从项目根跑，不要传目录参数）
+```
+
+> 注意：Windows 上 `node --test test/` 会报 `Cannot find module`，直接不带参数即可自动发现 `test/**/*.test.js`。

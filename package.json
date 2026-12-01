@@ -1,8 +1,8 @@
 {
   "name": "dsh-plugin-organizer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
-  "description": "DSH 插件分类管理（合并版）：给已安装插件加分组页签、中文说明、备注与一键启停。Category organizer for DeepSeek Harness plugins.",
+  "description": "DSH 插件分类管理：给已安装插件打多标签（标签即分类）、批量打标签与整批启停、中文说明、备注与备案清单导出。Category organizer for DeepSeek Harness plugins.",
   "icon": "./icon.svg",
   "type": "module",
   "main": "./lib/index.js",
