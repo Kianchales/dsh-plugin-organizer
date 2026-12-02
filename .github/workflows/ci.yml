@@ -1,0 +1,23 @@
+name: ci
+
+# 这个仓库是 DSH 的本地插件，平时靠手工 `node --test`。
+# CI 只做两件事：语法能过、用例全绿 —— 够挡住「改了客户端却忘了跑测试」这类事故。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # 本包没有任何运行时依赖（devDependencies 为空），所以不需要 install。
+      - name: 语法检查
+        run: npm run lint
+      - name: 用例
+        run: npm test
