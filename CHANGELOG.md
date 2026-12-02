@@ -103,7 +103,7 @@
 
 ## [0.10.0] - 2026-12-02
 
-六个新功能，都是「已有数据之外，再给你一层掌控感」。数据结构升到 v4（新增 `presets` / `catalogSources` / `pluginOrder`），旧 `state.json` 自动补齐，不需要手工迁移。
+六个新功能，都是「已有数据之外，再给你一层掌控感」。`state.json` 仍是 v3 结构，只新增 `presets` / `catalogSources` / `pluginOrder` 三个同级字段，旧文件读取时补齐默认值，不需要手工迁移。
 
 ### 新增
 
@@ -116,7 +116,7 @@
 
 ### 变更
 
-- **`state.json` 版本 3 → 4**：新增 `presets`、`catalogSources`、`pluginOrder` 三个字段，读取时补默认值；旧文件不用手工处理。
+- **`state.json` 结构扩展（版本号仍是 3）**：新增 `presets`、`catalogSources`、`pluginOrder` 三个字段，读取时补默认值；旧文件不用手工处理。版本号没动是有意的：读取端本来就逐字段补默认值，升版本不带来迁移收益（`lib/store.js` 的 `STATE_VERSION` 与历史提交一直是 3，此前这里写成 v4 是文档漂移）。
 - **路由 9 条 → 21 条**：新增 `/updates`、`/checkUpdates`、`/update`、`/job`、`/cancelJob`、`/catalog`、`/catalogSource`、`/preset`（GET 列摘要 / POST 执行）、`/pluginOrder`、`/backup`、`/restore`。
 - **`/state` 返回体变宽**：每个插件多 `nameLocalized` 与 `descriptionLocalized`；顶层多 `presets`（只摘要）、`catalog`、`updates`。
 - 列表渲染改为按 `pluginOrder` 排序，没排过的按原 `order` 接末尾。

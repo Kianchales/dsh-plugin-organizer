@@ -11,14 +11,32 @@
  * 0.14.1 就是这么翻车的 —— /preset 有 GET 和 POST 两条，结果 /pluginOrder、/backup、
  * /restore、/remove 全部 401，界面上表现为「拖了没反应」。
  *
- * 注意：endpoint() 返回的是 {kind, path, handler}，HTTP 方法封装在 handler
- * 闭包里（先判回环、再判方法白名单），所以这里只校验路径，不校验 method 字段。
+ * 注意：endpoint() 返回 {kind, path, methods, handler}，HTTP 方法白名单挂在 route.methods
+ * 上（0.14.2 之前只藏在 handler 闭包里，测试无从断言 —— 把 /state 偷偷改成 POST 也能过）。
  */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
 const INDEX = new URL('../lib/index.js', import.meta.url).href;
+const API = '/api/dsh-plugin-organizer';
+
+/** 只记录写出的最小 res：用来观察 405 的 status 与 body。 */
+function fakeRes() {
+    const captured = { status: 0, headers: null, body: null };
+    return {
+        headersSent: false,
+        captured,
+        writeHead(status, headers) {
+            captured.status = status;
+            captured.headers = headers;
+            this.headersSent = true;
+        },
+        end(payload) {
+            captured.body = payload;
+        },
+    };
+}
 
 /** 造一个只满足 apply() 需要的假 ctx。 */
 async function collectRoutes() {
@@ -83,12 +101,55 @@ test('端点路径与预期一一对应', async () => {
     assert.deepEqual(got, expected);
 });
 
-test('每条端点都是 exact 且有 handler', async () => {
+test('每条端点都是 exact、有 handler，且方法白名单是数组', async () => {
     const routes = await collectRoutes();
     for (const route of routes) {
         assert.equal(route.kind, 'exact', `路由 kind 应为 exact：${route.path}`);
         assert.equal(typeof route.handler, 'function', `路由缺 handler：${route.path}`);
+        assert.ok(Array.isArray(route.methods) && route.methods.length > 0, `路由缺方法白名单：${route.path}`);
+        assert.ok(
+            route.methods.every((method) => typeof method === 'string' && method === method.toUpperCase()),
+            `方法必须是大写字符串：${route.path} → ${JSON.stringify(route.methods)}`,
+        );
     }
+});
+
+test('方法白名单：路径 → 允许的方法一一对应', async () => {
+    // 修复前这里完全不看方法：把 /state 改成 POST、把 /remove 改成 GET 都能通过测试，
+    // 真机上则表现为 405 或「点了没反应」。现在每条路径收哪些方法都锁死。
+    const routes = await collectRoutes();
+    const expected = {
+        [`${API}/state`]: ['GET'],
+        [`${API}/note`]: ['POST'],
+        [`${API}/meta`]: ['POST'],
+        [`${API}/pluginTags`]: ['POST'],
+        [`${API}/tag`]: ['POST'],
+        [`${API}/toggle`]: ['POST'],
+        [`${API}/createTag`]: ['POST'],
+        [`${API}/bulkTags`]: ['POST'],
+        [`${API}/bulkToggle`]: ['POST'],
+        [`${API}/catalog`]: ['GET'],
+        [`${API}/catalogSource`]: ['POST'],
+        [`${API}/preset`]: ['GET', 'POST'],
+        [`${API}/pluginOrder`]: ['POST'],
+        [`${API}/backup`]: ['GET'],
+        [`${API}/restore`]: ['POST'],
+        [`${API}/remove`]: ['POST'],
+    };
+    const got = Object.fromEntries(routes.map((route) => [route.path, route.methods]));
+    assert.deepEqual(got, expected);
+});
+
+test('错误方法在进入业务逻辑前就被 405 拦下', async () => {
+    const routes = await collectRoutes();
+    const state = routes.find((route) => route.path === `${API}/state`);
+    const res = fakeRes();
+    await state.handler(
+        { method: 'POST', headers: { host: '127.0.0.1:3429' }, socket: { remoteAddress: '127.0.0.1' } },
+        res,
+    );
+    assert.equal(res.captured.status, 405);
+    assert.deepEqual(JSON.parse(res.captured.body), { error: 'method not allowed: POST' });
 });
 
 test('路径互不重复 —— 重复登记会让后面的路由全部失效', async () => {

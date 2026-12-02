@@ -59,8 +59,18 @@ test('列排序：包名与作者各按自己的字段', () => {
     const { sortPlugins } = loadSorting();
     const byPackage = sortPlugins(rows, 'package', 1, 'en').map((row) => row.name);
     assert.deepEqual(byPackage, ['cc-safety-net', 'dsh-context', 'dsh-cost-meter', 'dshmarket']);
-    const byAuthor = sortPlugins(rows, 'author', 1, 'en').map((row) => row.author);
-    assert.deepEqual([...byAuthor].sort(), [...rows.map((row) => row.author)].sort());
+    const byAuthor = sortPlugins(rows, 'author', 1, 'en').map((row) => [row.name, row.author]);
+    // 修复前这里只断言「排序前后的作者多重集相等」（两边各自 sort 再比）：
+    // 作者列根本没排序、或者顺序整体乱掉，这条都能通过。现在钉死精确顺序，
+    // 同值（两个 Community）必须保持传入顺序，中文作者排在拉丁作者之后。
+    assert.deepEqual(byAuthor, [
+        ['dsh-cost-meter', 'Community'],
+        ['cc-safety-net', 'Community'],
+        ['dshmarket', 'DSH Market'],
+        ['dsh-context', 'DSH 内置'],
+    ]);
+    const desc = sortPlugins(rows, 'author', -1, 'en').map((row) => row.name);
+    assert.deepEqual(desc, ['dsh-context', 'dshmarket', 'dsh-cost-meter', 'cc-safety-net'], '降序也要稳定');
 });
 
 test('列排序：不改入参，且同值时保持手工顺序（稳定）', () => {

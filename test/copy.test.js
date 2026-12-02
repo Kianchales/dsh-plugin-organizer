@@ -110,7 +110,17 @@ test('已删掉的死键不再复活', () => {
 
 test('代码里引用的词条都在字典里', () => {
     const used = new Set();
+    // 包装调用：tt(t, "key") / t(t, "key")。
     for (const match of blocks.code.matchAll(/\btt?\(t, "([^"]+)"/g)) used.add(match[1]);
+    // 修复前这里只扫上面两类包装：客户端里直接写 t("key") 的调用有 150 多处，
+    // 一处都没被检查，漏一个字典键测试也照样绿。现在把直接调用也收进来；
+    // 前面不许跟标识符字符或 `.`，避免把别的对象上的 `.t("…")` 方法调用误当词条。
+    let direct = 0;
+    for (const match of blocks.code.matchAll(/(?<![\w.])t\("([^"]+)"/g)) {
+        used.add(match[1]);
+        direct += 1;
+    }
+    assert.ok(direct > 100, `直接 t("…") 调用至少要扫到上百处，实扫 ${direct} 处 —— 正则失效会静默放过漏键`);
     const missing = [...used].filter((key) => !zh.has(key) && !en.has(key));
     assert.deepEqual(missing, [], `代码引用了不存在的词条：${missing.join(', ')}`);
 });

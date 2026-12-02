@@ -189,6 +189,26 @@ function build({ env = makeEnv(), doubleUpdater = false } = {}) {
 
 const plainTarget = { closest: () => null };
 
+const ROW_HEIGHT = 40;
+
+/**
+ * 按指针坐标命中的行：每行 40px 高，y 落在第 i 行区间就返回第 i 格。
+ *
+ * 修复前这里的 mock 一律写成 `() => cell(...)`，完全无视 clientX/clientY —— 于是
+ * 代码用错坐标（event.pageY）、复用上一次的坐标、或者根本忘了把坐标传进来，测试都照样绿。
+ * 现在只有坐标真的落在目标行上才给落点，坐标传丢就没有插入线。
+ */
+function rowAt(scope, owner, count = 8) {
+    return (x, y) => {
+        if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 800) return null;
+        const index = Math.floor(y / ROW_HEIGHT);
+        return index >= 0 && index < count ? cell(scope, index, owner) : null;
+    };
+}
+
+/** 第 index 行的中心点 y。 */
+const rowY = (index) => index * ROW_HEIGHT + ROW_HEIGHT / 2;
+
 test('拖拽：按下 → 移动够距离 → 抬起，会回调 onDrop', () => {
     const box = build();
     const row = box.current().handlers(2, '');
@@ -198,8 +218,8 @@ test('拖拽：按下 → 移动够距离 → 抬起，会回调 onDrop', () => 
     assert.ok(typeof owner === 'string' && owner !== '', '每份列表要有自己的拖拽实例 id');
 
     row.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: plainTarget });
-    box.env.document.elementFromPoint = () => cell('', 5, owner);
-    box.env.fire('pointermove', { clientX: 40, clientY: 40 });
+    box.env.document.elementFromPoint = rowAt('', owner);
+    box.env.fire('pointermove', { clientX: 40, clientY: rowY(5) });
     box.settle();
     // 从第 2 行往下拖到第 5 行：插入线画在目标下沿，表示「插到 5 之后」。
     assert.equal(box.current().side(5, ''), 'bottom', '向下拖时应当给出插入提示');
@@ -211,17 +231,28 @@ test('拖拽：按下 → 移动够距离 → 抬起，会回调 onDrop', () => 
     assert.equal(box.current().side(5, ''), '', '抬起后提示要清掉');
 });
 
-test('拖拽：移动距离不到阈值时不算拖，抬起也不落盘', () => {
+test('拖拽：移动距离不到阈值时不算拖，抬起也不落盘；越过阈值才算', () => {
     const box = build();
     const row = box.current().handlers(1, '');
     const owner = row['data-po-owner'];
-    row.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: plainTarget });
-    box.env.document.elementFromPoint = () => cell('', 4, owner);
-    box.env.fire('pointermove', { clientX: 2, clientY: 1 });
+    box.env.document.elementFromPoint = rowAt('', owner);
+    row.onPointerDown({ button: 0, clientX: 0, clientY: rowY(1), target: plainTarget });
+    box.env.fire('pointermove', { clientX: 2, clientY: rowY(1) + 1 });
     box.settle();
     assert.equal(box.current().side(4, ''), '', '没超过阈值不该进入拖拽态');
+    assert.equal(box.current().isDragging(1, ''), false, '阈值内的移动不能把行标成拖拽中');
     box.env.fire('pointerup', {});
     assert.equal(box.dropped.length, 0, '没真正拖动就不该重排');
+
+    // 同一起点、同一落点，只是这次挪过阈值（40px）：必须进入拖拽并按坐标算出落点。
+    // 修复前这条用例只测了「不到阈值」，把阈值判成永远不触发也能过。
+    row.onPointerDown({ button: 0, clientX: 0, clientY: rowY(1), target: plainTarget });
+    box.env.fire('pointermove', { clientX: 0, clientY: rowY(2) });
+    box.settle();
+    assert.equal(box.current().isDragging(1, ''), true, '越过阈值就该进入拖拽态');
+    assert.equal(box.current().side(2, ''), 'bottom', '向下越过一行应当画在下沿');
+    box.env.fire('pointerup', {});
+    assert.deepEqual(box.dropped, [{ from: 1, to: 2, scope: '' }]);
 });
 
 test('拖拽：点在控件（勾选框 / 按钮 / 输入框）上不抢手势', () => {
@@ -230,8 +261,8 @@ test('拖拽：点在控件（勾选框 / 按钮 / 输入框）上不抢手势',
     const owner = row['data-po-owner'];
     const control = { closest: (selector) => (selector === 'input,button,select,textarea,a,label' ? {} : null) };
     row.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: control });
-    box.env.document.elementFromPoint = () => cell('', 3, owner);
-    box.env.fire('pointermove', { clientX: 50, clientY: 50 });
+    box.env.document.elementFromPoint = rowAt('', owner);
+    box.env.fire('pointermove', { clientX: 50, clientY: rowY(3) });
     box.env.fire('pointerup', {});
     assert.equal(box.dropped.length, 0, '点控件不该触发重排');
 });
@@ -241,8 +272,8 @@ test('拖拽：跨 scope（另一个分组）不落点', () => {
     const row = box.current().handlers(1, 'group-a');
     const owner = row['data-po-owner'];
     row.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: plainTarget });
-    box.env.document.elementFromPoint = () => cell('group-b', 0, owner);
-    box.env.fire('pointermove', { clientX: 40, clientY: 40 });
+    box.env.document.elementFromPoint = rowAt('group-b', owner);
+    box.env.fire('pointermove', { clientX: 40, clientY: rowY(0) });
     box.settle();
     assert.equal(box.current().side(0, 'group-b'), '', '不同分组的行不该亮插入提示');
     assert.equal(box.current().isDragging(1, 'group-a'), true, '起点仍在拖拽态，只是没有落点');
@@ -255,8 +286,8 @@ test('拖拽：落回自己身上不产生重排', () => {
     const row = box.current().handlers(3, '');
     const owner = row['data-po-owner'];
     row.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: plainTarget });
-    box.env.document.elementFromPoint = () => cell('', 3, owner);
-    box.env.fire('pointermove', { clientX: 40, clientY: 40 });
+    box.env.document.elementFromPoint = rowAt('', owner);
+    box.env.fire('pointermove', { clientX: 40, clientY: rowY(3) });
     box.settle();
     assert.equal(box.current().side(3, ''), '', '落回自己身上不亮提示');
     box.env.fire('pointerup', {});
@@ -276,22 +307,51 @@ test('拖拽：指针底下不是行（悬空）时没有落点', () => {
     assert.equal(box.dropped.length, 0);
 });
 
+test('拖拽：落点用的是本次指针事件坐标（mock 不再无视坐标）', () => {
+    // 修复前 elementFromPoint 的 mock 恒返回同一格，代码用 event.pageY、复用上一次的
+    // 坐标、或者干脆不传坐标，整条落点链路都发现不了。现在 mock 记录收到的坐标，
+    // 并要求落点随坐标变化。
+    const box = build();
+    const row = box.current().handlers(2, '');
+    const owner = row['data-po-owner'];
+    const seen = [];
+    box.env.document.elementFromPoint = (x, y) => {
+        seen.push([x, y]);
+        return rowAt('', owner)(x, y);
+    };
+    row.onPointerDown({ button: 0, clientX: 5, clientY: rowY(2), target: plainTarget });
+    box.env.fire('pointermove', { clientX: 12, clientY: rowY(4) });
+    box.settle();
+    assert.deepEqual(seen.at(-1), [12, rowY(4)], 'elementFromPoint 必须收到本次事件的 clientX/clientY');
+    assert.equal(box.current().side(4, ''), 'bottom');
+
+    // 坐标落在行外（事件没带坐标、或代码把 pageY/undefined 传进来）就画不出插入线。
+    box.env.fire('pointermove', { clientX: 12, clientY: 9999 });
+    box.settle();
+    assert.equal(box.current().side(4, ''), '', '指针不在任何行上时不该留落点');
+    assert.equal(box.current().isDragging(2, ''), true, '仍在拖拽态，只是悬空');
+    box.env.fire('pointerup', {});
+    assert.deepEqual(box.dropped, []);
+});
+
 test('拖拽：插入线按方向分上沿 / 下沿', () => {
     // 修复前只记「悬停在哪一行」，插入线永远画上沿：向上拖和向下拖长得一模一样，
     // 用户看不出会插到目标之前还是之后（client.js 旧版直接复用悬停样式）。
     const down = build();
     const downRow = down.current().handlers(1, '');
     downRow.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: plainTarget });
-    down.env.document.elementFromPoint = () => cell('', 3, downRow['data-po-owner']);
-    down.env.fire('pointermove', { clientX: 40, clientY: 40 });
+    down.env.document.elementFromPoint = rowAt('', downRow['data-po-owner']);
+    down.env.fire('pointermove', { clientX: 40, clientY: rowY(3) });
     down.settle();
     assert.equal(down.current().side(3, ''), 'bottom', '向下拖应当画在目标下沿');
 
     const up = build();
     const upRow = up.current().handlers(4, '');
     upRow.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: plainTarget });
-    up.env.document.elementFromPoint = () => cell('', 1, upRow['data-po-owner']);
-    up.env.fire('pointermove', { clientX: 40, clientY: -40 });
+    up.env.document.elementFromPoint = rowAt('', upRow['data-po-owner']);
+    // 方向由「起点行 vs 目标行」决定，指针本身的 y 仍在正常范围内（修复前这里用 -40，
+    // 靠的是 mock 完全无视坐标才通过）。
+    up.env.fire('pointermove', { clientX: 40, clientY: rowY(1) });
     up.settle();
     assert.equal(up.current().side(1, ''), 'top', '向上拖应当画在目标上沿');
 });
@@ -308,8 +368,8 @@ test('拖拽：两份列表互不认对方的行（owner 隔离）', () => {
 
     const row = second.current().handlers(1, '');
     row.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: plainTarget });
-    env.document.elementFromPoint = () => cell('', 2, ownerFirst);
-    env.fire('pointermove', { clientX: 40, clientY: 40 });
+    env.document.elementFromPoint = rowAt('', ownerFirst);
+    env.fire('pointermove', { clientX: 40, clientY: rowY(2) });
     first.settle();
     second.settle();
     assert.equal(second.current().side(2, ''), '', '另一份列表的行不能当自己的落点');
@@ -321,8 +381,8 @@ test('拖拽：两份列表互不认对方的行（owner 隔离）', () => {
     const ownerAgain = second.current().handlers(1, '')['data-po-owner'];
     const rowAgain = second.current().handlers(1, '');
     rowAgain.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: plainTarget });
-    env.document.elementFromPoint = () => cell('', 4, ownerAgain);
-    env.fire('pointermove', { clientX: 40, clientY: 40 });
+    env.document.elementFromPoint = rowAt('', ownerAgain);
+    env.fire('pointermove', { clientX: 40, clientY: rowY(4) });
     second.settle();
     assert.equal(second.current().side(4, ''), 'bottom');
 });
@@ -333,8 +393,8 @@ test('拖拽：落点提交不在 setState updater 里（StrictMode 不会双提
     const box = build({ doubleUpdater: true });
     const row = box.current().handlers(1, '');
     row.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: plainTarget });
-    box.env.document.elementFromPoint = () => cell('', 3, row['data-po-owner']);
-    box.env.fire('pointermove', { clientX: 40, clientY: 40 });
+    box.env.document.elementFromPoint = rowAt('', row['data-po-owner']);
+    box.env.fire('pointermove', { clientX: 40, clientY: rowY(3) });
     box.settle();
     box.env.fire('pointerup', {});
     assert.deepEqual(box.dropped, [{ from: 1, to: 3, scope: '' }]);

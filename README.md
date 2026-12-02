@@ -195,15 +195,15 @@ dsh-plugin-organizer/
 │   ├── createtag.test.js     # /createTag 端到端 + 标签管理免 id 新建
 │   ├── patch-layer.test.js   # patch 行级改写
 │   ├── bulk-toggle.test.js   # 批量启停折叠为一次写入
-│   ├── routes.test.js        # 17 条路由全部注册
+│   ├── routes.test.js        # 16 条路由、路径 → 方法白名单一一对应
 │   └── store.test.js         # state.json 读写与迁移
 ├── CHANGELOG.md          # 0.1.0 起的变更记录
 ├── .github/workflows/ci.yml  # push/PR 跑 node --check 与 node --test
 └── lib/
-    ├── index.js          # 宿主：17 条路由 + plugin_organizer 工具
+    ├── index.js          # 宿主：16 条路由 + plugin_organizer 工具
     ├── http.js           # 回环围栏、方法白名单、JSON 读写
     ├── inventory.js      # 读 profile 磁盘 -> 插件清单（含子插件归父、内置包 locale 中文名）
-    ├── store.js          # state.json 读写（v4：加了预设 / 目录源 / 插件顺序）
+    ├── store.js          # state.json 读写（v3；预设 / 目录源 / 插件顺序都是同级新字段，版本号未变）
     ├── patchfile.js      # cordis.patch.yml 的计划/落盘（含批量）
     ├── catalog.js        # 双语目录：内置 + 本地文件 + HTTPS 源，逐层覆盖
     ├── preset.js         # 预设快照：存开关/标签/备注/名字，恢复前先算差异
