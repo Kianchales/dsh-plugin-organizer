@@ -38,6 +38,10 @@ const t = (key) => {
         'menu.tagDeleteConfirm': '确认删除「{name}」',
         'menu.tagDeleted': '已删除标签：{name}',
         'tag.colorHint': '点色块即时改色，所有地方一起生效。',
+        'menu.remove': '卸载插件',
+        'menu.removeConfirm': '确认卸载「{name}」',
+        'menu.removeDone': '已卸载「{name}」，重启 DSH 后生效',
+        'menu.removeBlocked': '这个插件不能卸载',
     };
     return dict[key] ?? key;
 };
@@ -63,6 +67,7 @@ function loadBuildPluginMenu() {
         '  bulkTags: (...args) => (api.calls.push(["bulkTags", ...args]), Promise.resolve({})),',
         '  bulkToggle: (...args) => (api.calls.push(["bulkToggle", ...args]), Promise.resolve({ mode: "batch", backup: "patch.yml.bak" })),',
         '  tag: (...args) => (api.calls.push(["tag", ...args]), Promise.resolve({ ok: true })),',
+        '  remove: (...args) => (api.calls.push(["remove", ...args]), Promise.resolve({ ok: true })),',
         '  createTag: (...args) => { api.calls.push(["createTag", ...args]);',
         '    if (api.createError !== null) return Promise.reject(api.createError);',
         '    return Promise.resolve(api.createResult ?? { ok: true, created: true, tag: { id: "x", name: args[1] }, count: args[0].length }); } };',
@@ -446,4 +451,53 @@ test('buildTagTrigger：宿主没给工厂时退回自己的 onContextMenu，并
     props.onContextMenu(event);
     assert.deepEqual(opened, [[{ kind: 'tag', value: { id: 'ui', name: '界面', color: '#7c5cff' } }, { x: 12, y: 34 }]]);
     triggers.menuBridge.open = null;
+});
+
+test('卸载项：单个可卸载的插件给两级确认，第二级才真调 remove', async () => {
+    const state = { tags: TAGS, plugins: [{ name: 'a-plugin', enabled: true, tags: [], removable: true }] };
+    const actions = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin'] }, t, state);
+    const item = byId(actions, 'remove');
+    assert.ok(item, '应出现卸载项');
+    assert.equal(item.danger, true);
+    assert.equal(item.run, undefined, '父项不该直接执行');
+    assert.equal(item.children.length, 1);
+    await item.children[0].run();
+    assert.deepEqual(box.api.calls.at(-1), ['remove', 'a-plugin']);
+});
+
+test('卸载项：标了不可卸载、或点的是本插件自己，只给一条禁用的说明', () => {
+    for (const plugin of [
+        { name: 'a-plugin', enabled: true, tags: [], removable: false },
+        { name: 'dsh-plugin-organizer', enabled: true, tags: [], removable: true },
+    ]) {
+        const actions = buildPluginMenu({ name: plugin.name, names: [plugin.name] }, t, { tags: TAGS, plugins: [plugin] });
+        const item = byId(actions, 'remove-blocked');
+        assert.ok(item, `${plugin.name} 应显示不可卸载`);
+        assert.equal(item.disabled, true);
+        assert.equal(byId(actions, 'remove'), undefined);
+    }
+});
+
+test('卸载项：一次选多个时不给卸载入口（一次删一堆太危险）', () => {
+    const actions = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin', 'b-plugin'] }, t, STATE);
+    assert.equal(byId(actions, 'remove'), undefined);
+    assert.equal(byId(actions, 'remove-blocked'), undefined);
+});
+
+test('标签菜单：分组标题上带整组开关，一次作用于该组全部插件', async () => {
+    const state = {
+        tags: TAGS,
+        palette: [],
+        plugins: [
+            { name: 'a-plugin', enabled: true, tags: ['ops'] },
+            { name: 'b-plugin', enabled: true, tags: ['ops'] },
+            { name: 'c-plugin', enabled: false, tags: [] },
+        ],
+    };
+    const actions = buildTagMenu({ id: 'ops', name: '运维', color: '#4caf7d' }, t, state);
+    const item = byId(actions, 'power');
+    assert.ok(item, '应出现整组开关');
+    assert.equal(item.label, '停用（2）');
+    await item.run();
+    assert.deepEqual(box.api.calls.at(-1), ['bulkToggle', ['a-plugin', 'b-plugin'], false, true]);
 });
