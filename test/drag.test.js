@@ -78,10 +78,19 @@ function makeReact({ doubleUpdater = false } = {}) {
     };
 }
 
-/** 搭一个只认识 addEventListener / elementFromPoint 的 window + document。 */
-function makeEnv() {
+/**
+ * 搭一个只认识 addEventListener / elementFromPoint / rAF 的 window + document。
+ *
+ * `requestAnimationFrame` 默认**同步执行**：落点合并到 rAF 是宿主侧的实现细节，
+ * 测试要能同步断言「这一帧算出了哪个落点」。需要检查「两帧合并成一次计算」时
+ * 传 `manualFrames: true`，自己调 `env.flushFrames()` 放行。
+ */
+function makeEnv({ manualFrames = false } = {}) {
     const listeners = new Map();
+    const frames = [];
     const window = {
+        innerHeight: 600,
+        scrollY: 0,
         addEventListener(type, handler) {
             const bucket = listeners.get(type) ?? [];
             bucket.push(handler);
@@ -91,16 +100,39 @@ function makeEnv() {
             const bucket = listeners.get(type) ?? [];
             listeners.set(type, bucket.filter((item) => item !== handler));
         },
+        requestAnimationFrame(work) {
+            if (manualFrames) {
+                frames.push(work);
+                return frames.length;
+            }
+            work();
+            return 0;
+        },
+        cancelAnimationFrame(id) {
+            if (typeof id === 'number' && id > 0) frames[id - 1] = null;
+        },
+        scrollBy(dx, dy) {
+            env.scrolled.push({ dx: Number(dx) || 0, dy: Number(dy) || 0 });
+        },
     };
     const document = {
         body: { style: {} },
         elementFromPoint: () => null,
     };
-    const env = { window, document, listeners };
+    const env = { window, document, listeners, scrolled: [], flushFrames: () => {} };
     /** 模块体只求值一次，document/window 是转发代理；派发前先把指针拨回自己这份实例。 */
     env.fire = (type, event) => {
         activeEnv = env;
         for (const handler of [...(listeners.get(type) ?? [])]) handler(event);
+    };
+    /** 手动模式下放行已排队的帧；帧里再排的帧也一并跑（有上限，避免死循环）。 */
+    env.flushFrames = () => {
+        let guard = 0;
+        while (frames.length > 0 && guard < 10) {
+            const work = frames.shift();
+            if (typeof work === 'function') work();
+            guard += 1;
+        }
     };
     return env;
 }
@@ -150,6 +182,16 @@ const delegatingDocument = {
 const delegatingWindow = {
     addEventListener: (...args) => activeEnv.window.addEventListener(...args),
     removeEventListener: (...args) => activeEnv.window.removeEventListener(...args),
+    // 拖拽会自动滚动 / 合并到 rAF：这些也要拨到当前实例，否则会落到「没实现 rAF 的 window」上。
+    requestAnimationFrame: (...args) => activeEnv.window.requestAnimationFrame(...args),
+    cancelAnimationFrame: (...args) => activeEnv.window.cancelAnimationFrame(...args),
+    scrollBy: (...args) => activeEnv.window.scrollBy(...args),
+    get innerHeight() {
+        return activeEnv.window.innerHeight;
+    },
+    get scrollY() {
+        return activeEnv.window.scrollY;
+    },
 };
 
 let moduleCache = null;
@@ -398,6 +440,50 @@ test('拖拽：落点提交不在 setState updater 里（StrictMode 不会双提
     box.settle();
     box.env.fire('pointerup', {});
     assert.deepEqual(box.dropped, [{ from: 1, to: 3, scope: '' }]);
+});
+
+test('拖拽：连续的 pointermove 合并到一帧，只算一次落点', () => {
+    // 修复前每个 pointermove 都直接 elementFromPoint + setState：触控板一秒能来上百次，
+    // 每次都要读布局、算落点、触发重渲染。合并到 rAF 后一帧只算最后一次坐标。
+    const box = build({ env: makeEnv({ manualFrames: true }) });
+    const row = box.current().handlers(0, '');
+    const owner = row['data-po-owner'];
+    const seen = [];
+    box.env.document.elementFromPoint = (x, y) => {
+        seen.push([x, y]);
+        return rowAt('', owner)(x, y);
+    };
+    row.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: plainTarget });
+    box.env.fire('pointermove', { clientX: 30, clientY: rowY(1) });
+    box.env.fire('pointermove', { clientX: 30, clientY: rowY(2) });
+    assert.deepEqual(seen, [], '还没 flush 时不该算落点');
+    box.env.flushFrames();
+    assert.deepEqual(seen, [[30, rowY(2)]], '两帧合并后只按最新坐标算一次');
+    box.settle();
+    assert.equal(box.current().side(2, ''), 'bottom');
+    box.env.fire('pointerup', {});
+    assert.deepEqual(box.dropped, [{ from: 0, to: 2, scope: '' }]);
+});
+
+test('拖拽：指针停在可视区上下沿会自动滚动', () => {
+    // 修复前拖到列表底部就停住了：想继续往下必须松手、滚轮、再重新拖。
+    const down = build();
+    const downRow = down.current().handlers(0, '');
+    down.env.document.elementFromPoint = rowAt('', downRow['data-po-owner'], 30);
+    downRow.onPointerDown({ button: 0, clientX: 0, clientY: 0, target: plainTarget });
+    down.env.fire('pointermove', { clientX: 40, clientY: 599 });
+    assert.ok(down.env.scrolled.length > 0, '拖到底部边沿要自动滚动');
+    assert.ok(down.env.scrolled.at(-1).dy > 0, '向下拖要往下滚');
+    down.env.fire('pointerup', {});
+
+    const up = build();
+    const upRow = up.current().handlers(0, '');
+    up.env.document.elementFromPoint = rowAt('', upRow['data-po-owner'], 30);
+    upRow.onPointerDown({ button: 0, clientX: 0, clientY: 300, target: plainTarget });
+    up.env.fire('pointermove', { clientX: 40, clientY: -20 });
+    assert.ok(up.env.scrolled.length > 0, '拖到顶部边沿也要自动滚动');
+    assert.ok(up.env.scrolled.at(-1).dy < 0, '向上拖要往上滚');
+    up.env.fire('pointerup', {});
 });
 
 test('拖拽：卸载时把 window 上的监听摘干净', () => {

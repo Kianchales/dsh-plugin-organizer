@@ -133,6 +133,23 @@ async function call(routes, routePath, { method = 'GET', body } = {}) {
     };
 }
 
+test('POST /preset：空名字 / 缺名字给 400，不建空名快照', async (t) => {
+    const env = await setup();
+    t.after(() => env.cleanup());
+    // 修复前 `buildPresetSnapshot({ name: body.name })` 直接收下 undefined：
+    // 列表里多出一行空白，恢复时更不知道它是什么。
+    for (const body of [{}, { name: '   ' }, { name: 42 }]) {
+        const res = await call(env.routes, `${API}/preset`, {
+            method: 'POST',
+            body: { action: 'save', ...body },
+        });
+        assert.equal(res.status, 400, `name=${JSON.stringify(body.name)} 应被拒`);
+        assert.equal(res.body.code, 'bad-preset-name');
+    }
+    const state = JSON.parse(await fs.readFile(path.join(env.home, 'plugin-organizer', 'state.json'), 'utf8'));
+    assert.deepEqual(state.presets, [], '被拒的保存不能留下任何快照');
+});
+
 test('/pluginTags：tags 不是数组时给 400，绝不悄悄清空', async (t) => {
     const env = await setup();
     t.after(() => env.cleanup());

@@ -5,7 +5,8 @@ import { TAG_COLORS, DEFAULT_TAGS, normalizeTagColor, normalizeTagEntry } from '
 
 /**
  * 颜色只影响显示，但它是用户输入（界面调色板、agent 工具、POST /tag 都能传），
- * 所以按白名单收口：认调色板里的 id 名或调色板里的 hex，其余一律回落到默认灰。
+ * 所以按调色板收口：认调色板里的 id 名或调色板里的 hex；任意合法 #rrggbb 映射到
+ * 调色板里最接近的颜色（不再静默变灰）；其余非法输入一律回落到默认灰。
  * 这些用例锁的就是「不能借颜色字段把任意字符串写进 state.json」。
  */
 
@@ -39,8 +40,7 @@ test('normalizeTagColor：认调色板内的 hex，大小写不敏感', () => {
     assert.equal(normalizeTagColor('#E5484D'), '#e5484d');
 });
 
-test('normalizeTagColor：白名单之外的一切都回落默认灰', () => {
-    assert.equal(normalizeTagColor('#123456'), DEFAULT, '合法 hex 但不在调色板里 → 不认');
+test('normalizeTagColor：非法输入一律回落默认灰', () => {
     assert.equal(normalizeTagColor('chartreuse'), DEFAULT);
     assert.equal(normalizeTagColor('rgb(1,2,3)'), DEFAULT);
     assert.equal(normalizeTagColor('red; background: url(x)'), DEFAULT, '注入尝试必须被吞掉');
@@ -49,6 +49,19 @@ test('normalizeTagColor：白名单之外的一切都回落默认灰', () => {
     assert.equal(normalizeTagColor(undefined), DEFAULT);
     assert.equal(normalizeTagColor(42), DEFAULT);
     assert.equal(normalizeTagColor({ hex: '#4c8dff' }), DEFAULT, '对象不该被当颜色');
+});
+
+test('normalizeTagColor：任意合法 #rrggbb 映射到最近调色板色，不再静默变灰', () => {
+    // 修复前非调色板 hex 直接判成默认灰：用户按工具描述传 #rrggbb 会得到一屏灰点。
+    // 现在任何合法 hex 都落进调色板（写进 state.json 的始终是白名单色）。
+    const palette = new Set(TAG_COLORS.map((color) => color.hex));
+    for (const hex of ['#123456', '#abcdef', '#000000', '#ffffff', '#4a8f3c', '#b4483f', '#3a6ea5']) {
+        const mapped = normalizeTagColor(hex);
+        assert.ok(palette.has(mapped), `${hex} 映射结果 ${mapped} 必须在调色板内`);
+        assert.notEqual(mapped, DEFAULT, `${hex} 不是合法 hex 的兜底，不该被判成灰`);
+    }
+    assert.equal(normalizeTagColor('#aabbcc'), normalizeTagColor('#abc'), '三位 hex 与展开的六位等价');
+    assert.ok(palette.has(normalizeTagColor('#abc')));
 });
 
 test('normalizeTagEntry：颜色缺失或非法都补成默认灰，其余字段照常规整', () => {
@@ -85,7 +98,7 @@ test('旧版本的默认色被迁移到调色板，而不是刷成灰（升级�
         const once = normalizeTagColor(legacy);
         assert.equal(normalizeTagColor(once), once, `迁移结果 ${once} 必须是不动点`);
     }
-    // 任意不在白名单里的颜色仍然回落灰，不能被迁移表放过。
-    assert.equal(normalizeTagColor('#123456'), DEFAULT);
+    // 任意合法 hex 也不会被「迁移表」之外判成灰：会映射到最近的调色板色。
+    assert.equal(normalizeTagColor('#123456'), '#2f9e9e', '任意 hex 落到最近的 teal，而不是灰');
 });
 

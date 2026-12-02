@@ -3,6 +3,25 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本：
 **打标签的方式变了就是 minor**，只补文案/文档是 patch。
 
+## [未发布]
+
+### 修复
+
+- **P0 补丁层**：在 `config:` 块里插 `disabled:` 时只跳 2 空格的键行，遇到 4 空格的子行就停 —— 生成的 patch 是非法 YAML，会连累同文件其余配置。
+- **P0 预设恢复**：`apiCandidates` 用 `pathname` 丢掉了查询串，恢复按钮永远灰；客户端把 `{key,raw}` 错误对象当 React 子节点渲染，任何写失败都会白屏。
+- **P1 来源围栏**：本机路由补 Origin / `Sec-Fetch-Site` / content-type 检查；目录 HTTP 源拒绝私网地址、不跟随重定向、按流式读取限 2 MB，file 源必须落在 `DSH_HOME` 下。
+- **P1 数据正确性**：`state.json` 迁移收窄到「v1/v2 或版本缺失且旧结构」，显式空 `tags` 不再被默认标签覆盖；备份与预设恢复标签改为并集，不再整份替换。
+- **P1 交互**：拖拽未分类组用 `__untagged__` 哨兵、插入线按方向画上沿/下沿、备注 IME 回车不提交、落点提交移出 setState updater。
+- **P2 确认与竞态**：批量启停、组头整组启停、清空/替换标签、预设删除全部加二次确认；`/state` 按请求序号丢弃过期响应。
+- **P2 入口与持久化**：`/pluginTags`、`/bulkTags` 非数组给 400，未知标签 404，`enabled` 严格布尔；预设恢复失败回滚补丁层；清单按文件签名缓存；`store` 加跨进程文件锁；`config` 块内的 `disabled` 不再被误判成整个插件停用。
+- **P3 可用性**：插件行、标签小卡、组头徽章可用键盘打开菜单/展开，列表补 `list` / `listitem` 语义；拖拽合并到 rAF 并支持边缘自动滚动；标签索引按数组缓存，不再逐卡片重建。
+- **P3 可读性与反馈**：次要文字与停用态对比度上调，成功提示 8 秒并被读屏播报；任意合法 `#rrggbb` 映射到最近调色板色（不再静默变灰）；500 不再回原始 `error.message`；`POST /preset` 空名字给 400。
+- **文档**：README 的路由数（16）、`state.json` 版本（v3）、预设上限（30）、测试清单（26 个文件 / 256 用例）与颜色规则全部对齐代码；`scripts.lint` 补上 `catalog.js` 与 `preset.js`。
+
+### 测试
+
+- 新增 `audit-p0` / `audit-p1` / `p2-client-confirm` / `p2-server` / `p3` 五份回归；`drag` / `routes` / `sorting` / `copy` / `tag-color` / `pluginmenu` 里「修复前也能过」的假测试改成真断言。用例 192 → 256。
+
 ## [0.14.2] - 2026-12-02
 
 ### 修复

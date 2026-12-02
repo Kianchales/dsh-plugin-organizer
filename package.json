@@ -17,7 +17,7 @@
   "scripts": {
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "lint": "node --check lib/index.js && node --check lib/store.js && node --check lib/inventory.js && node --check lib/patchfile.js && node --check lib/http.js && node --check lib/client.js"
+    "lint": "node --check lib/index.js && node --check lib/store.js && node --check lib/inventory.js && node --check lib/patchfile.js && node --check lib/catalog.js && node --check lib/preset.js && node --check lib/http.js && node --check lib/client.js"
   },
   "exports": {
     ".": "./lib/index.js",
