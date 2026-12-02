@@ -3,6 +3,17 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本：
 **打标签的方式变了就是 minor**，只补文案/文档是 patch。
 
+## [0.14.1] - 2026-12-02
+
+### 修复
+
+- **拖拽排序在真实界面上无效**：上一版用 HTML5 `draggable` 加 `onDragStart/onDragOver/onDrop`，在 Electron 宿主里按下即重渲染，原生拖拽会被取消，表现为「拖不动」。改用指针事件：`pointerdown` 只记起点，移动超过 4 像素才进入拖拽态，`pointermove` 用 `elementFromPoint` 反查指针底下的 `[data-po-drop]` 行，`pointerup` 才落盘。
+- 点在行内控件（勾选框 / 开关 / 标签按钮 / 输入框）上不再抢手势，控件行为不变。
+- 跨分组拖动不落点：一个插件本来就可以属于多个标签，落点没有确定含义。
+
+### 测试
+
+- 新增 `test/drag.test.js`（8 条）：用最小 hooks 运行时把 `usePointerReorder` 原样跑起来并派发 pointer 事件，覆盖正常重排、起拖阈值、点控件不触发、跨 scope 不落点、落回自己不重排、悬空无落点、监听清理、以及「源码里不准再出现 `onDragStart`」。用例 183 → 191。
 ## [0.14.0] - 2026-12-02
 
 ### 新增
