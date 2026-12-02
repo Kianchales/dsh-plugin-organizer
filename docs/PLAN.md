@@ -1,6 +1,9 @@
 # dsh-plugin-organizer 下一轮开发方案
 
-> 状态：**待确认**（用户已选定四项范围：工程兜底 / 修自动归类 / 批量操作 / 界面细节）
+> **这是一份历史规划记录（2026-12-01）**，保留下来是因为「当时为什么这么排」比结论本身更有用。
+> 里面写的路径、版本、安装方式只对当时那台机器成立，别照抄。当前状态看 `CHANGELOG.md` 与 `README.md`。
+>
+> 状态：**已执行完毕**（四项范围：工程兜底 / 修自动归类 / 批量操作 / 界面细节）
 > 目标版本：`0.1.0` → `0.2.0`（自动归类行为变更属 minor，不是 patch）
 > 日期：2026-12-01
 
@@ -11,7 +14,7 @@
 | 事实 | 结论 |
 | --- | --- |
 | `git` | 可用，`git version 2.55.0.windows.3` |
-| `node` / `npm` / `pnpm` | **不在 PATH**。可用绝对路径 `C:\Users\Kian_\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe`（v24.21.0） |
+| `node` / `npm` / `pnpm` | **不在 PATH**。用 DSH 运行时自带的 node（v24.21.0）即可 |
 | 测试框架 | Node 24 内置 `node:test` + `node:assert`，**零依赖**，无需装包 |
 | 项目 VCS | 当前**不是 git 仓库**，改坏了无法回退 |
 | 内置 bundle 源码 | 在 `D:\Programs\DeepseekHarness\resources\app.asar\dsh\node_modules\@deepseek-ai\<pkg>`；外部 node 读不到（asar 是虚拟路径），但**宿主进程内的 `fs` 能读**（`read` 工具已成功读出 `dsh-web-app/locale/zh.json`） |
@@ -65,8 +68,7 @@ Thumbs.db
 > 正确写法是从项目根跑**不带参数**的 `node --test`（自动发现 `test/**/*.test.js`），
 > 或显式给 glob：`node --test "test/*.test.js"`。两者均已验证通过。
 >
-> 本机验证命令：
-> `& "C:\Users\Kian_\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe" --test`
+> 本机验证命令：从项目根跑 `node --test`。
 
 ### 1.3 顺手清理
 

@@ -46,15 +46,22 @@
 
 ```bash
 # 方式一：DSH 内置（推荐）
-# plugin_manager install_bundle，target 指向本目录
+# plugin_manager install_bundle，target 指向本仓库（或 npm 包名）
 # 方式二：CLI
-dsh plugin --profile desktop add "D:\Git-data\dsh-project\dsh-plugin-organizer"
+dsh plugin --profile desktop add "<本仓库路径>"
 ```
 
-**本机已装**：`dsh.profile.bundles` 里有 `dsh-plugin-organizer`，规格是 `link:D:/Git-data/dsh-project/dsh-plugin-organizer`（junction，改源码即时可见）。
+开发时推荐用目录联接（junction）把插件挂进 profile，这样改源码即时可见：
+
+```powershell
+# 只建一次；先确认 profile 的 node_modules 里没有同名目录
+cmd /c mklink /J "%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-plugin-organizer" "<本仓库路径>"
+```
+
+再把 `dsh.profile.bundles` 里该条目的规格写成 `link:<本仓库路径>`。
 
 - **宿主侧代码（`lib/index.js`、`lib/store.js` 等）改动必须彻底退出 DSH 再启动** —— ESM 模块已在进程里驻留，热改不生效。
-- **客户端代码（`lib/client.js`）** 由 DSH 启动时 compose 一次并缓存，同样需要重启。
+- **客户端代码（`lib/client.js`）** 一般刷新页面即可：DSH 给的 bundle 地址带文件指纹（`?rev=<hash>`），文件一变指纹就变，浏览器会去取新的一份。若仍看到旧界面，先 `Ctrl+Shift+R` 强制刷新。
 
 ## 四、验证清单
 
