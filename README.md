@@ -5,7 +5,7 @@
 > **一个维度就够**：早期版本同时有「分组（单选）」和「标签（多选）」，两套语义重叠、用户要记两次。现在**标签即分类**，一个插件可以贴多个标签，筛选、卡片、按标签分组列示全部围绕这一套。
 
 - 目标 DSH：`>=0.2.2-rc.1 <0.3.0`（本机 0.2.2-rc.5）
-- 当前版本：`0.14.1`
+- 当前版本：`0.14.2`
 - 状态：**已安装（junction 到本目录），改动重启 DSH 生效**
 
 > **标签交互对齐 [WH3-Mod-Manager](https://github.com/Shazbot/WH3-Mod-Manager)**：分类是用户自定义的有序注册表、每个分类一色、组头带彩色徽章与计数、整组一键启停。差异只有一处 —— 我们用 ↑/↓ 排序而不是拖拽（不引入拖拽库，键盘也能用）。打标签本身照 WH3 的做法做成**右键菜单**，不用先点 ▾ 展开再进选择器；**插件和标签都能右键**：插件行管「贴哪个标签」，标签本身管「这个名字/颜色/要不要留」。
@@ -134,6 +134,7 @@ cmd /c mklink /J "%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-plugin-or
 - **目录优先级是「手改 > 目录 > 清单」**：你在界面上改过的名字永远排第一，所以导入一份社区目录不会覆盖你手工起的名字 —— 想回到目录值，把该插件的中文名清空即可。
 - **恢复预设与备份都只增不删**：两者都不会删掉你现在已有的标签；差别是恢复预设只动快照里记过的插件，导入备份还会补标签注册表、预设、目录源与插件顺序。
 - **拖拽排序在分组视图里关闭**：按标签分组时行的顺序由分组决定，允许拖动会和「组内顺序」自相矛盾，所以那时拖动不生效（仍可用 ↑ / ↓ 移动焦点）。
+- **同一路径只能注册一条路由**：宿主 `webServer` 按路径登记，同名注册第二次会抛错，而抛错发生在 `routes.map(...)` 里，会让排在它后面的路由**全部静默注册不上** —— 真机表现就是 `401 unauthorized` 加「拖了没反应」。需要多方法就用一条路由按 `req.method` 分流（`/preset` 就是这么做的），`test/routes.test.js` 里有「路径互不重复」的回归。
 - **拖拽用指针事件，不用 HTML5 `draggable`**：`usePointerReorder` 在 `pointerdown` 只记起点、移动超过 4px 才进入拖拽态，`pointermove` 时用 `elementFromPoint` 反查指针底下的 `[data-po-drop]` 行，`pointerup` 才落盘。原生 draggable 在 Electron 里会和点击、文本选择打架，也容易在重渲染时被取消 —— 这条路的每一步都能单测（见 `test/drag.test.js`）。
 
 - **只写一个文件**：`<profile>/cordis.patch.yml`。不碰 `package.json`、不跑包管理器、不删任何文件。
@@ -176,7 +177,7 @@ dsh-plugin-organizer/
 ├── locale/{zh,en}.json   # meta.title / meta.description / meta.detail
 ├── locale/catalog.json   # 60 个插件的中英双语目录（内置一份）
 ├── docs/PLAN.md          # 迭代方案（Phase 0–3）
-├── test/                 # node --test，191 个用例
+├── test/                 # node --test，192 个用例
 │   ├── autotag.test.js       # 打分制多标签归类
 │   ├── normalize.test.js     # 标签/备注/资料规范化 + 标签 id 派生
 │   ├── tag-color.test.js     # 调色板白名单与旧色迁移

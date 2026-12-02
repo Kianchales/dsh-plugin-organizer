@@ -3,6 +3,13 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本：
 **打标签的方式变了就是 minor**，只补文案/文档是 patch。
 
+## [0.14.2] - 2026-12-02
+
+### 修复
+
+- **`/pluginOrder`、`/backup`、`/restore`、`/remove` 四条路由根本没注册上**（界面报 `HTTP 404/401`、拖拽落盘失败）。根因：`/preset` 被写成了两条 `endpoint`（GET 一条、POST 一条），宿主 `webServer` 按路径登记，第二次登记抛错，而抛错发生在 `routes.map(...)` 里，把排在后面的四条路由一起带走了。改为一条路由按 `req.method` 分流。
+- 路由注册改为逐条 `try/catch`：单条失败会打日志并继续注册其余路由，不再一损俱损。
+- `test/routes.test.js` 新增「路径互不重复」回归断言（16 条路由，重复即失败），端点计数 17 → 16。用例 191 → 192。
 ## [0.14.1] - 2026-12-02
 
 ### 修复

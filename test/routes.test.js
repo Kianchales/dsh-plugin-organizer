@@ -1,10 +1,15 @@
 /**
- * 路由表回归：确认 8 条端点全部注册，且路径与预期一致。
+ * 路由表回归：确认 16 条端点全部注册，且路径与预期一致、互不重复。
  *
  * 这里不拉起真 HTTP 服务，而是直接调用 lib/index.js 的 apply()，
  * 用一个假的 ctx 收集 server.register() 收到的 route 对象。
  * 目的很具体：防止「加了路由但忘了放进 routes 数组」这类静默失效 ——
  * 真机上表现为 401 unauthorized（宿主对未注册 POST 的兜底），极难从界面看出来。
+ *
+ * 「路径不许重复」这条尤其重要：宿主 webServer 按路径登记，同一路径注册第二次会抛错，
+ * 而抛错发生在 routes.map(...) 里，会让**排在它后面的所有路由**一起注册不上。
+ * 0.14.1 就是这么翻车的 —— /preset 有 GET 和 POST 两条，结果 /pluginOrder、/backup、
+ * /restore、/remove 全部 401，界面上表现为「拖了没反应」。
  *
  * 注意：endpoint() 返回的是 {kind, path, handler}，HTTP 方法封装在 handler
  * 闭包里（先判回环、再判方法白名单），所以这里只校验路径，不校验 method 字段。
@@ -45,10 +50,10 @@ async function collectRoutes() {
     return registered;
 }
 
-test('17 条端点全部注册', async () => {
+test('16 条端点全部注册', async () => {
     const routes = await collectRoutes();
     const paths = routes.map((route) => route.path);
-    assert.equal(routes.length, 17, `应为 17 条路由，实际 ${routes.length}：${JSON.stringify(paths)}`);
+    assert.equal(routes.length, 16, `应为 16 条路由，实际 ${routes.length}：${JSON.stringify(paths)}`);
 });
 
 test('端点路径与预期一一对应', async () => {
@@ -67,8 +72,7 @@ test('端点路径与预期一一对应', async () => {
         '/api/dsh-plugin-organizer/createTag',
         '/api/dsh-plugin-organizer/catalog',
         '/api/dsh-plugin-organizer/catalogSource',
-        // GET 列摘要与 POST 执行动作各一条，所以这个路径出现两次。
-        '/api/dsh-plugin-organizer/preset',
+        // GET 列摘要与 POST 执行动作合成一条（宿主按路径登记，拆成两条会连累后面的路由）。
         '/api/dsh-plugin-organizer/preset',
         '/api/dsh-plugin-organizer/pluginOrder',
         '/api/dsh-plugin-organizer/backup',
@@ -85,4 +89,19 @@ test('每条端点都是 exact 且有 handler', async () => {
         assert.equal(route.kind, 'exact', `路由 kind 应为 exact：${route.path}`);
         assert.equal(typeof route.handler, 'function', `路由缺 handler：${route.path}`);
     }
+});
+
+test('路径互不重复 —— 重复登记会让后面的路由全部失效', async () => {
+    const routes = await collectRoutes();
+    const seen = new Map();
+    for (const route of routes) {
+        const count = (seen.get(route.path) ?? 0) + 1;
+        seen.set(route.path, count);
+    }
+    const duplicated = [...seen.entries()].filter(([, count]) => count > 1).map(([path]) => path);
+    assert.deepEqual(
+        duplicated,
+        [],
+        `这些路径被注册了多次，宿主会在第二次登记时抛错并连累后面所有路由：${duplicated.join(', ')}`,
+    );
 });
