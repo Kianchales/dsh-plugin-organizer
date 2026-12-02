@@ -42,6 +42,7 @@ const t = (key) => {
         'menu.removeConfirm': '确认卸载「{name}」',
         'menu.removeDone': '已卸载「{name}」，重启 DSH 后生效',
         'menu.removeBlocked': '这个插件不能卸载',
+        'menu.tags': '标签',
     };
     return dict[key] ?? key;
 };
@@ -110,11 +111,13 @@ const STATE = {
 };
 
 const byId = (actions, id) => actions.find((action) => action.id === id);
+// 标签现在收在「标签 ▸」子菜单里，取子项要往里走一层。
+const tagItem = (actions, id) => (byId(actions, 'tags')?.children ?? []).find((action) => action.id === id);
 
 test('单插件：列出全部标签，已打上的带 ✓，颜色跟着标签走', () => {
     const actions = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin'] }, t, STATE);
-    const ops = byId(actions, 'tag-ops');
-    const ui = byId(actions, 'tag-ui');
+    const ops = tagItem(actions, 'tag-ops');
+    const ui = tagItem(actions, 'tag-ui');
     assert.equal(ops.label, '✓ 运维');
     assert.equal(ui.label, '界面');
     assert.deepEqual(ops.icon, { key: 'plugin-organizer.tag', color: '#4caf7d' });
@@ -134,7 +137,7 @@ test('多选：首项是禁用的「共 N 个」，且动作作用到整批', as
     assert.equal(batch.disabled, true);
     assert.equal(batch.label, '共 2 个');
 
-    await byId(actions, 'tag-ui').run();
+    await tagItem(actions, 'tag-ui').run();
     assert.deepEqual(box.api.calls, [['bulkTags', ['a-plugin', 'b-plugin'], ['ui'], 'add']]);
 });
 
@@ -142,15 +145,15 @@ test('多选：只有整批都打了才算已打上（点一下是移除）', as
     box.api.calls.length = 0;
     const actions = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin', 'b-plugin'] }, t, STATE);
     // ops 只有 a-plugin 有 → 不算整批打上 → 点它是「添加」
-    assert.equal(byId(actions, 'tag-ops').label, '运维');
-    await byId(actions, 'tag-ops').run();
+    assert.equal(tagItem(actions, 'tag-ops').label, '运维');
+    await tagItem(actions, 'tag-ops').run();
     assert.deepEqual(box.api.calls, [['bulkTags', ['a-plugin', 'b-plugin'], ['ops'], 'add']]);
 });
 
 test('单插件移除标签：已打上的点一下是 remove', async () => {
     box.api.calls.length = 0;
     const actions = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin'] }, t, STATE);
-    await byId(actions, 'tag-ops').run();
+    await tagItem(actions, 'tag-ops').run();
     assert.deepEqual(box.api.calls, [['bulkTags', ['a-plugin'], ['ops'], 'remove']]);
 });
 
@@ -192,7 +195,7 @@ test('启停项：全启用时是「停用」且标 danger，否则是「启用�
 
 test('一项都查不到插件时不崩：标签项照出，启停项退化成「启用」', () => {
     const actions = buildPluginMenu({ name: 'ghost', names: ['ghost'] }, t, STATE);
-    assert.equal(byId(actions, 'tag-ops').label, '运维');
+    assert.equal(tagItem(actions, 'tag-ops').label, '运维');
     assert.equal(byId(actions, 'power').label, '启用');
 });
 
@@ -200,7 +203,7 @@ test('写成功会广播变更并弹提示；写失败带 failureLabel 且同样
     box.announcements.length = 0;
     box.notices.length = 0;
     const actions = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin'] }, t, STATE);
-    await byId(actions, 'tag-ui').run();
+    await tagItem(actions, 'tag-ui').run();
     assert.equal(box.announcements.length, 1, '成功后必须广播，界面才会重拉');
     assert.deepEqual(box.notices, [['已添加标签「界面」：1 个插件', true]]);
 
@@ -211,7 +214,7 @@ test('写成功会广播变更并弹提示；写失败带 failureLabel 且同样
     };
     const failing = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin'] }, t, STATE, box.menuWrite, failingSend);
     box.announcements.length = 0;
-    const error = await byId(failing, 'tag-ui').run().then(() => null, (failure) => failure);
+    const error = await tagItem(failing, 'tag-ui').run().then(() => null, (failure) => failure);
     assert.ok(error instanceof Error);
     assert.equal(error.failureLabel, '操作没有生效');
     assert.equal(box.announcements.length, 1, '失败也要广播，界面要重拉回真实状态');
@@ -220,7 +223,7 @@ test('写成功会广播变更并弹提示；写失败带 failureLabel 且同样
 test('空 target 不抛错（宿主可能给个空值）', () => {
     const actions = buildPluginMenu({}, t, STATE);
     // 空 target 没有插件可判定，标签一律显示为「未打上」，而不是 `[].every` 恒真的「全部已打上」
-    assert.equal(byId(actions, 'tag-ops').label, '运维');
+    assert.equal(tagItem(actions, 'tag-ops').label, '运维');
     assert.equal(byId(actions, 'tag-clear').disabled, true);
 });
 
@@ -500,4 +503,21 @@ test('标签菜单：分组标题上带整组开关，一次作用于该组全�
     assert.equal(item.label, '停用（2）');
     await item.run();
     assert.deepEqual(box.api.calls.at(-1), ['bulkToggle', ['a-plugin', 'b-plugin'], false, true]);
+});
+
+test('标签收成一行：顶层只有「标签 ▸」一项，全部标签放在它的子菜单里', () => {
+    const actions = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin'] }, t, STATE);
+    // 顶层不该再逐个平铺标签 —— 十几个标签会把启停、卸载挤出屏幕。
+    assert.equal(byId(actions, 'tag-ops'), undefined);
+    assert.equal(byId(actions, 'tag-ui'), undefined);
+    const row = byId(actions, 'tags');
+    assert.ok(row, '应有「标签」这一行');
+    assert.equal(row.children.length, TAGS.length);
+    assert.equal(row.label, '标签（1）', '括号里是整批都已打上的标签数');
+    assert.deepEqual(row.children.map((item) => item.id), ['tag-ops', 'tag-ui']);
+});
+
+test('没有已打上的标签时，行标题不带括号', () => {
+    const actions = buildPluginMenu({ name: 'b-plugin', names: ['b-plugin'] }, t, STATE);
+    assert.equal(byId(actions, 'tags').label, '标签');
 });

@@ -73,7 +73,11 @@ test('皮肤样式表的每条规则都挂在 [data-po] 作用域下', () => {
     assert.ok(cssStart > 0 && cssEnd > cssStart, '找不到 SKIN_CSS');
     const rules = [...SOURCE.slice(cssStart, cssEnd).matchAll(/"([^"]+)",/g)].map((hit) => hit[1]);
     assert.ok(rules.length >= 8, `规则比预期少：${rules.length}`);
-    const leaky = rules.filter((rule) => !rule.startsWith('[data-po]') && !rule.startsWith('@media'));
+    // 两类允许：挂在 [data-po] 下的；以及只认我们自己 data-po-* 属性的规则
+    // （菜单输入框要提到宿主菜单顶部，那段 DOM 不在 [data-po] 里，只能靠属性选择器认领）。
+    const leaky = rules.filter((rule) => !rule.startsWith('[data-po]')
+        && !rule.startsWith('@media')
+        && !/data-po-[a-z]+/.test(rule));
     assert.deepEqual(leaky, [], `有规则没限定作用域：${leaky.join(' | ')}`);
 });
 
