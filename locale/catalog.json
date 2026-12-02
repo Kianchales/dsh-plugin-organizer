@@ -1,0 +1,245 @@
+{
+  "generatedAt": "2026-12-02",
+  "plugins": {
+    "@deepseek-ai/dsh-base": {
+      "zh": { "name": "DSH 基础运行时", "description": "Harness 核心运行时，提供 Agent 循环、工具调用与插件加载。" },
+      "en": { "name": "DSH Base Runtime", "description": "Core runtime of DeepSeek Harness: agent loop, tools and plugin loading." }
+    },
+    "@deepseek-ai/dsh-web-app": {
+      "zh": { "name": "DSH Web 应用", "description": "DeepSeek Harness 的官方 Web 界面，在浏览器里对话与管理会话。" },
+      "en": { "name": "DSH Web App", "description": "Official browser UI for DeepSeek Harness chat and session management." }
+    },
+    "@deepseek-ai/dsh-experimental-auto-review": {
+      "zh": { "name": "实验性自动复核", "description": "实验特性：由审查模型代为裁决权限申请，减少手动批准。" },
+      "en": { "name": "Experimental Auto Review", "description": "Experimental: a reviewer model decides permission requests for you." }
+    },
+    "@deepseek-ai/dsh-experimental-plugin-market-bundle": {
+      "zh": { "name": "实验性插件市场合集", "description": "实验性合集包，一次装齐插件市场相关的组件。" },
+      "en": { "name": "Experimental Plugin Market Bundle", "description": "Experimental bundle installing the plugin marketplace components." }
+    },
+    "@deepseek-ai/dsh-experimental-session-titles-bundle": {
+      "zh": { "name": "实验性会话标题合集", "description": "实验性合集包，自动为会话生成简短标题。" },
+      "en": { "name": "Experimental Session Titles Bundle", "description": "Experimental bundle that generates short session titles." }
+    },
+    "dsh-better-sidebar": {
+      "zh": { "name": "侧边工作区", "description": "可扩展的侧边栏底座，内置文件编辑、终端、Git 与侧边对话。" },
+      "en": { "name": "Better Sidebar", "description": "Extensible sidebar with file tree, editor, terminal, Git and side chat." }
+    },
+    "billion-context": {
+      "zh": { "name": "上下文压缩", "description": "由模型主动决定何时压缩哪段上下文的上下文管理方案。" },
+      "en": { "name": "Billion Context", "description": "Model-driven context management: the model decides what to compress." }
+    },
+    "dsh-mobile-plugin": {
+      "zh": { "name": "移动端插件", "description": "把手机、平板接上这台电脑的 DSH，可对话、传文件和管理插件。" },
+      "en": { "name": "Mobile Plugin", "description": "Connect a phone or tablet to this computer's DSH for chat and files." }
+    },
+    "@liustack/modsearch": {
+      "zh": { "name": "ModSearch 联网搜索", "description": "为缺少原生联网能力的模型提供网页与 X 搜索、抓取和引用。" },
+      "en": { "name": "ModSearch", "description": "Web and X search plus page fetching for models without web access." }
+    },
+    "dsh-sidebar-panels": {
+      "zh": { "name": "侧边栏面板管理", "description": "管理左侧面板列表：显示隐藏、拖拽排序并与插件开关双向同步。" },
+      "en": { "name": "Sidebar Panels", "description": "Manage the left panel list: show, hide and drag to reorder entries." }
+    },
+    "@xmanrui/dsh-im": {
+      "zh": { "name": "IM 聊天机器人", "description": "把微信、飞书、钉钉、QQ、Slack 等聊天工具接入 DSH。" },
+      "en": { "name": "IM Bots", "description": "Connect WeChat, Feishu, DingTalk, QQ, Slack and more to DSH." }
+    },
+    "dsh-plugin-organizer": {
+      "zh": { "name": "插件分类管理", "description": "给已安装插件打多标签、右键即可打标，并可按标签分组与批量启停。" },
+      "en": { "name": "Plugin Organizer", "description": "Tag installed plugins by right-click, then group and toggle them in bulk." }
+    },
+    "dsh-cost-meter": {
+      "zh": { "name": "费用计量", "description": "统计会话与模型费用、词元用量、余额和套餐配额。" },
+      "en": { "name": "Cost Meter", "description": "Track token costs, provider balances and subscription quotas." }
+    },
+    "dsh-windows-mcp": {
+      "zh": { "name": "Windows 桌面自动化", "description": "通过 MCP 桥接让 Agent 操作 Windows 桌面应用。" },
+      "en": { "name": "Windows MCP", "description": "Let agents drive Windows desktop apps through an MCP bridge." }
+    },
+    "dsh-context": {
+      "zh": { "name": "上下文洞察", "description": "可视化与管理上下文：仪表盘、浏览器、侧边栏和命令。" },
+      "en": { "name": "Context", "description": "Visualize and manage context with a dashboard, browser and sidebar." }
+    },
+    "cc-safety-net": {
+      "zh": { "name": "危险命令防护", "description": "在工具执行前拦截破坏性 Git、文件系统和敏感文件访问命令。" },
+      "en": { "name": "CC Safety Net", "description": "Blocks destructive Git and file commands before a tool call runs." }
+    },
+    "dshmarket": {
+      "zh": { "name": "插件市场", "description": "在 DSH 里浏览、搜索并一键安装插件的可视化市场。" },
+      "en": { "name": "Plugin Market", "description": "Browse, search and install DSH plugins in one click." }
+    },
+    "dsh-better-workspace": {
+      "zh": { "name": "更好的工作区", "description": "把侧边栏工作区列表升级为可分组的两层层级树。" },
+      "en": { "name": "Better Workspace", "description": "Turns the sidebar workspace list into a two-layer group tree." }
+    },
+    "dsh-sessions-manager": {
+      "zh": { "name": "会话管理器", "description": "会话回收站、跨工作区移动、子代理血缘与空白会话清理。" },
+      "en": { "name": "Sessions Manager", "description": "Session trash, cross-workspace moves, lineage and cleanup." }
+    },
+    "dsh-config-manager": {
+      "zh": { "name": "配置管理器", "description": "备份、恢复、导入导出与同步整套 DSH 配置，方便换机迁移。" },
+      "en": { "name": "Config Manager", "description": "Back up, restore, export and sync your whole DSH configuration." }
+    },
+    "dsh-market-pro": {
+      "zh": { "name": "插件市场Pro", "description": "AI 选型安装 DSH 插件、精选技能与 MCP，并可批量更新。" },
+      "en": { "name": "Plugin Market Pro", "description": "AI-guided plugin discovery, install and batch updates for DSH." }
+    },
+    "dsh-connect-workbuddy": {
+      "zh": { "name": "WorkBuddy 模型接入", "description": "把本机已登录的 WorkBuddy 模型接入 DSH，支持多账号切换。" },
+      "en": { "name": "WorkBuddy Models", "description": "Use locally signed-in WorkBuddy models in DSH with account switching." }
+    },
+    "dsh-project-manager": {
+      "zh": { "name": "项目管理", "description": "提供项目看板、任务甘特排期和卡片级项目记忆。" },
+      "en": { "name": "Project Manager", "description": "Project board, gantt task schedule and per-card project memory." }
+    },
+    "dsh-skills-manager": {
+      "zh": { "name": "Skills 技能管理器", "description": "在 DSH 中统一加载、启用和管理本机 Agent 技能。" },
+      "en": { "name": "Skills Manager", "description": "Load, enable and manage local Agent Skills inside DSH." }
+    },
+    "dsh-mole": {
+      "zh": { "name": "Mole 电脑清理", "description": "分析磁盘占用、预览并执行清理，先征得同意再动手。" },
+      "en": { "name": "Mole Cleanup", "description": "Analyze disk usage and preview cleanups, asking before removal." }
+    },
+    "ds-bot": {
+      "zh": { "name": "DS Bot 机器人团队", "description": "创建长期运行的 Bot 团队，支持互发消息与群聊。" },
+      "en": { "name": "DS Bot", "description": "Long-lived bot teams with bot-to-bot messages and group chats." }
+    },
+    "dsh-plugin-wallpaper-engine": {
+      "zh": { "name": "壁纸引擎", "description": "在 DSH 界面里使用动态壁纸，设置背景与视觉效果。" },
+      "en": { "name": "Wallpaper Engine", "description": "Use dynamic wallpapers as the DSH chat background." }
+    },
+    "@deepseek-harness-tui/dsh-tui": {
+      "zh": { "name": "交互式终端界面", "description": "DSH 的终端界面，显示工具状态、会话操作和上下文用量。" },
+      "en": { "name": "DSH TUI", "description": "Interactive terminal UI with tool status and context usage." }
+    },
+    "dsh-whale-widget": {
+      "zh": { "name": "余额小鲸鱼", "description": "可拖拽的鲸鱼挂件，在界面角落实时显示账户余额。" },
+      "en": { "name": "Balance Whale Widget", "description": "Draggable whale widget showing your account balance in the corner." }
+    },
+    "dsh-ops": {
+      "zh": { "name": "Windows 终端工具套件", "description": "面向 Windows 的终端与文件工具套装，可接管 Bash 环境。" },
+      "en": { "name": "DSH Ops", "description": "Terminal and file tooling for Windows, including a Bash environment." }
+    },
+    "ds-harness-remote": {
+      "zh": { "name": "远程访问", "description": "端到端加密的 P2P 远程访问，用手机或网页连回本机 DSH。" },
+      "en": { "name": "DS Harness Remote", "description": "Encrypted P2P remote access to your local DSH from phone or web." }
+    },
+    "@agentscope-ai/reme-dsh-plugin": {
+      "zh": { "name": "ReMe 记忆管理", "description": "给 Agent 提供长期记忆的存储与管理工具集。" },
+      "en": { "name": "ReMe Memory Kit", "description": "A memory management kit that lets agents remember and refine." }
+    },
+    "dsh-pocket": {
+      "zh": { "name": "DSH Pocket 随身访问", "description": "手机扫码即可访问电脑上的 DSH，支持局域网与公网。" },
+      "en": { "name": "DSH Pocket", "description": "Scan a QR code to reach desktop DSH from your phone." }
+    },
+    "@smalltailqwq/dsh-client-ui-skin-deep-whale-manager": {
+      "zh": { "name": "皮肤管理器", "description": "切换与调整已安装的 DSH 界面皮肤，在设置里统一管理。" },
+      "en": { "name": "Skin Manager", "description": "Switch and tune installed DSH skins from the settings page." }
+    },
+    "@nanmicoder/dsh-agent-teams": {
+      "zh": { "name": "Agent Teams 多智能体协作", "description": "用自然语言调度多个 Agent 组队，带任务依赖与消息传递。" },
+      "en": { "name": "Agent Teams", "description": "Multi-agent teams with tasks, dependencies and messaging." }
+    },
+    "@zilliz/memsearch-dsh": {
+      "zh": { "name": "MemSearch 持久记忆", "description": "跨 Agent 的持久记忆层，用 Markdown 与向量检索保存上下文。" },
+      "en": { "name": "MemSearch", "description": "Persistent memory layer for agents backed by Markdown and vectors." }
+    },
+    "dsh-plugin-goecs": {
+      "zh": { "name": "Go 融合怪", "description": "测试本机或 SSH 主机，生成可导出的分类巡检报告。" },
+      "en": { "name": "GoECS", "description": "Test this or an SSH host and export categorized host reports." }
+    },
+    "dsh-blender-plugin": {
+      "zh": { "name": "Blender 插件", "description": "在 DSH 中驱动 Blender：视口截图、Python 脚本与导出。" },
+      "en": { "name": "Blender Plugin", "description": "Drive Blender from DSH: viewport capture, Python scripts, export." }
+    },
+    "dsh-image-gen": {
+      "zh": { "name": "图像生成", "description": "在对话中生成、编辑和对比图片，支持多模型与 ComfyUI。" },
+      "en": { "name": "Image Gen", "description": "Generate, edit and compare images in chat across many models." }
+    },
+    "dsh-media-desk": {
+      "zh": { "name": "自媒体工作台", "description": "一句话记灵感，再一键生成脚本、封面、配图与分镜。" },
+      "en": { "name": "Media Desk", "description": "Capture ideas and generate scripts, covers and storyboards." }
+    },
+    "dsh-bili-scroll": {
+      "zh": { "name": "B站视频日报", "description": "在 DSH 里浏览哔哩哔哩内容，读字幕并整理成日报。" },
+      "en": { "name": "Bili Scroll", "description": "Browse Bilibili and turn selected videos into a daily report." }
+    },
+    "dsh-vision-router": {
+      "zh": { "name": "Vision Router 图像路由", "description": "为纯文本模型接入视觉能力，支持定位、裁剪、OCR 与抠图。" },
+      "en": { "name": "Vision Router", "description": "Adds vision to text-only models: locate, crop, OCR and matting." }
+    },
+    "dsh-mnemon": {
+      "zh": { "name": "可组合记忆", "description": "基于视图的组合式上下文与分层记忆，可插拔数据源。" },
+      "en": { "name": "Mnemon", "description": "Composable, view-based context with layered memory and skills." }
+    },
+    "dsh-guizang-design": {
+      "zh": { "name": "歸藏设计", "description": "网页 PPT、图文卡片与网页排版共用一套设计系统。" },
+      "en": { "name": "Guizang Design", "description": "Web decks, social cards and page layouts on one design system." }
+    },
+    "dsh-mobile": {
+      "zh": { "name": "移动端远程访问", "description": "安全远程访问 DSH 的插件与 Android App，支持网页推送。" },
+      "en": { "name": "DSH Mobile", "description": "Secure remote access to DSH with an Android app and web push." }
+    },
+    "dsh-meme": {
+      "zh": { "name": "表情包", "description": "输入框一键斗图，多图库按情绪和关键词搜图。" },
+      "en": { "name": "Memes", "description": "One-click meme picker with searchable, installable packs." }
+    },
+    "@tianacloud/dsh-tiana": {
+      "zh": { "name": "Tiana", "description": "把网页与后端项目部署到 TianaCloud，并基于模板发布应用。" },
+      "en": { "name": "Tiana", "description": "Deploy web and API projects to TianaCloud and publish from templates." }
+    },
+    "dsh-nexttavern": {
+      "zh": { "name": "NextTavern", "description": "面向长篇角色扮演，提供角色卡、世界线与长期记忆。" },
+      "en": { "name": "NextTavern", "description": "Long-form roleplay with character cards, worldlines and memory." }
+    },
+    "pi2dsh": {
+      "zh": { "name": "Pi2DSH 扩展桥接", "description": "让未修改的 Pi 扩展作为原生 DSH 插件运行。" },
+      "en": { "name": "Pi2DSH", "description": "Runs unmodified Pi extensions as native DSH plugins." }
+    },
+    "dsh-web-mobile": {
+      "zh": { "name": "移动端适配", "description": "让 DSH Web 在手机竖屏上好用：抽屉导航与底部弹层。" },
+      "en": { "name": "Mobile Adaptation", "description": "Makes the DSH web UI usable on narrow touch screens." }
+    },
+    "dsh-plugin-mobile-gateway": {
+      "zh": { "name": "移动网关", "description": "用 WebSocket 把移动端接入同一网域的 DSH，配对后可远程操作。" },
+      "en": { "name": "Mobile Gateway", "description": "WebSocket gateway that pairs DSH with mobile devices." }
+    },
+    "@daweifu/capability-menu": {
+      "zh": { "name": "能力菜单", "description": "按需暴露工具与技能，减少无关内容占用上下文。" },
+      "en": { "name": "Capability Menu", "description": "Exposes tools and skills on demand to shrink context usage." }
+    },
+    "dsh-tabbit": {
+      "zh": { "name": "Tabbit 浏览器接入", "description": "把 Tabbit 浏览器能力接入 DSH：网页读取与页面权限。" },
+      "en": { "name": "Tabbit Browser", "description": "Browser tooling for DSH: page reading, mentions and permissions." }
+    },
+    "dsh-wsl-workspace": {
+      "zh": { "name": "WSL 工作区", "description": "在界面里直接添加 WSL 工作区，整个会话在发行版内运行。" },
+      "en": { "name": "WSL Workspace", "description": "Add a WSL workspace and run the whole session inside it." }
+    },
+    "dsh-in-hand": {
+      "zh": { "name": "掌上 DSH", "description": "不用装 App 的手机浏览器客户端，可看会话、对话与待批准。" },
+      "en": { "name": "DSH in Hand", "description": "Phone browser client for DSH: sessions, chat and approvals." }
+    },
+    "@kenz1117/dsh-engram": {
+      "zh": { "name": "Engram 长期记忆", "description": "本地优先的跨会话长期记忆，带向量检索与溯源审计。" },
+      "en": { "name": "Engram", "description": "Local-first cross-session memory with provenance audit." }
+    },
+    "dsh-niuma-broker": {
+      "zh": { "name": "牛马经纪人", "description": "跟踪目标岗位与市场变化，管理求职进度和简历版本。" },
+      "en": { "name": "Niuma Broker", "description": "Track target roles, job progress and resume versions." }
+    },
+    "dsh-plugin-guide": {
+      "zh": { "name": "插件指南", "description": "DSH 插件质量指南：入口检查、用户旅程与提升实践。" },
+      "en": { "name": "Plugin Guide", "description": "A guide to DSH plugin quality: entry checks and user journeys." }
+    },
+    "@hyzyn/dsh-plugin-kit": {
+      "zh": { "name": "插件工具箱", "description": "Web GUI 开发者工具箱：代码图谱、环境变量、MCP 与搜索。" },
+      "en": { "name": "Plugin Kit", "description": "Developer toolbox for the DSH web GUI: code graph, env and MCP." }
+    },
+    "@aa2246740/dsh-skillhub": {
+      "zh": { "name": "技能中心", "description": "管理已放在本机磁盘上的用户技能，统一查看与启用。" },
+      "en": { "name": "Skill Hub", "description": "Manage the user skills already present on disk in Agent home." }
+    }
+  }
+}
