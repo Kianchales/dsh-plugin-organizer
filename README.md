@@ -5,7 +5,7 @@
 > **一个维度就够**：早期版本同时有「分组（单选）」和「标签（多选）」，两套语义重叠、用户要记两次。现在**标签即分类**，一个插件可以贴多个标签，筛选、卡片、按标签分组列示全部围绕这一套。
 
 - 目标 DSH：`>=0.2.2-rc.1 <0.3.0`（本机 0.2.2-rc.5）
-- 当前版本：`0.8.0`
+- 当前版本：`0.8.1`
 - 状态：**已安装（junction 到本目录），改动重启 DSH 生效**
 
 > **标签交互对齐 [WH3-Mod-Manager](https://github.com/Shazbot/WH3-Mod-Manager)**：分类是用户自定义的有序注册表、每个分类一色、组头带彩色徽章与计数、整组一键启停。差异只有一处 —— 我们用 ↑/↓ 排序而不是拖拽（不引入拖拽库，键盘也能用）。打标签本身照 WH3 的做法做成**右键菜单**，不用先点 ▾ 展开再进选择器；**插件和标签都能右键**：插件行管「贴哪个标签」，标签本身管「这个名字/颜色/要不要留」。
@@ -94,6 +94,8 @@ dsh plugin --profile desktop add "D:\Git-data\dsh-project\dsh-plugin-organizer"
 34. 随便做一次操作 → 顶部提示条 4.5 秒后自动消失。
 35. 焦点落在某一行上，按 `↓` → 焦点移到下一行；按 `Shift+F10` → 打开该行的标签菜单。
 36. 5 个 `@deepseek-ai/*` 内置包应显示中文名与说明（如「Web 应用运行支持」），不再是 `web-app` 这样的短名。
+37. **停用一个插件后的提示**应是「已停用「X」。原文件已备份，需要时可以还原。」—— 不再出现 `（update）`、`append` 这类内部动作名，也不再打印 `.bak` 文件全路径。
+38. 切到英文界面看同一处提示：应是 `"X" is now disabled. The original file is backed up.`，批量操作是 `2 plugins selected` 而不是 `plugin(s)`。
 
 ## 五、边界与风险
 
@@ -122,6 +124,8 @@ dsh plugin --profile desktop add "D:\Git-data\dsh-project\dsh-plugin-organizer"
 - **键盘导航只在列表行上**：靠 `data-plugin-row` 定位相邻行，所以只有插件行参与；标签卡与组头仍然只走 `Tab`。
 - **提示条自动消失不等于操作失败**：4.5 秒只是把「已保存」这类回执收走，失败的错误条会一直留到下一次操作。
 - **勾选跨筛选保留是有意的**：换筛选不该清掉已选的插件，所以改为在批量条上注明有几个不在当前视野里，而不是替用户清空。
+- **写给人看的文案不出现内部词**：`update` / `append` 是补丁层的内部动作名，`cordis.patch.yml` 与 `.bak-<时间戳>` 是文件路径，`{mode}` / `{backup}` 是后端结果字段 —— 这些都不进界面。成功回执统一成「做了什么 + 原文件已备份」，不再把实现细节倒给用户。`test/copy.test.js` 会挡住这类回归（含「斜杠堆叠清单」与「plugin(s)」）。
+- **中文不分单复数，英文要分**：英文模板用 `{plugins}` 占位（`2 plugins` / `1 plugin`），由 `fillCount` 按数量换成对应词；中文直接把「个插件」写进句子。两种语言共用一套模板，避免各写各的。
 
 ## 六、文件结构
 
@@ -132,7 +136,7 @@ dsh-plugin-organizer/
 ├── icon.svg
 ├── locale/{zh,en}.json   # meta.title / meta.description / meta.detail
 ├── docs/PLAN.md          # 迭代方案（Phase 0–3）
-├── test/                 # node --test，129 个用例
+├── test/                 # node --test，135 个用例
 │   ├── autotag.test.js       # 打分制多标签归类
 │   ├── normalize.test.js     # 标签/备注/资料规范化 + 标签 id 派生
 │   ├── tag-color.test.js     # 调色板白名单与旧色迁移
@@ -141,6 +145,7 @@ dsh-plugin-organizer/
 │   ├── markdown.test.js      # 备案清单导出
 │   ├── render.test.js        # 渲染级：搜索高亮、行键盘导航、两页签共用视图
 │   ├── chip-state.test.js    # 「选中」只有一种长相（三处共用、勾占位、顺序）
+│   ├── copy.test.js          # 文案守卫：无内部词、无斜杠清单、中英键对齐
 │   ├── pluginmenu.test.js    # 右键菜单：插件行 / 菜单内新建标签 / 标签自身管理
 │   ├── createtag.test.js     # /createTag 端到端 + 标签管理免 id 新建
 │   ├── patch-layer.test.js   # patch 行级改写
