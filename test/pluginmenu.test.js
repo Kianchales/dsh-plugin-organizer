@@ -16,6 +16,11 @@ const SRC = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
 const t = (key) => {
     const dict = {
         'menu.batch': '共 {n} 个',
+        'menu.scopeBatch': '以下操作作用于已选的 {n} 个插件',
+        'menu.scopeSingle': '以下操作只作用于这一行',
+        'menu.clearTagsConfirm': '确认清空这 {n} 个插件的标签',
+        'menu.toggleConfirmOne': '确认{action}「{name}」',
+        'menu.toggleConfirmMany': '确认{action}这 {n} 个插件',
         'menu.noTags': '还没有标签',
         'menu.clearTags': '清空标签',
         'menu.tagged': '已{verb}标签「{tag}」：{n} 个插件',
@@ -125,17 +130,19 @@ test('单插件：列出全部标签，已打上的带 ✓，颜色跟着标签�
     assert.deepEqual(ui.icon, { key: 'plugin-organizer.tag', color: '#7c5cff' });
 });
 
-test('单插件：未打标签时菜单里没有「共 N 个」这一项', () => {
+test('单插件：首项说明只作用于这一行，不再假装「已选 N 个」', () => {
     const actions = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin'] }, t, STATE);
+    // 修复前单选时没有任何作用范围提示，用户看不出右键只会改这一行。
+    assert.equal(byId(actions, 'scope').label, '以下操作只作用于这一行');
     assert.equal(byId(actions, 'batch'), undefined);
 });
 
-test('多选：首项是禁用的「共 N 个」，且动作作用到整批', async () => {
+test('多选：首项是禁用的「作用域 N 个」提示，且动作作用到整批', async () => {
     box.api.calls.length = 0;
     const actions = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin', 'b-plugin'] }, t, STATE);
-    const batch = byId(actions, 'batch');
-    assert.equal(batch.disabled, true);
-    assert.equal(batch.label, '共 2 个');
+    const scope = byId(actions, 'scope');
+    assert.equal(scope.disabled, true);
+    assert.equal(scope.label, '以下操作作用于已选的 2 个插件');
 
     await tagItem(actions, 'tag-ui').run();
     assert.deepEqual(box.api.calls, [['bulkTags', ['a-plugin', 'b-plugin'], ['ui'], 'add']]);
@@ -164,24 +171,30 @@ test('注册表为空：给一条禁用的提示项，不抛错', () => {
     assert.equal(none.label, '还没有标签');
 });
 
-test('清空标签：没有任何标签时禁用，有标签时走 replace 空数组', async () => {
+test('清空标签：没有任何标签时禁用；有标签时收进两级确认，第二级才走 replace 空数组', async () => {
     box.api.calls.length = 0;
     const withTags = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin'] }, t, STATE);
-    assert.equal(byId(withTags, 'tag-clear').disabled, false);
-    await byId(withTags, 'tag-clear').run();
+    const item = byId(withTags, 'tag-clear');
+    assert.equal(item.disabled, false);
+    assert.equal(item.run, undefined, '父项不该直接抹掉标签');
+    assert.equal(item.children[0].label, '确认清空这 1 个插件的标签');
+    await item.children[0].run();
     assert.deepEqual(box.api.calls, [['bulkTags', ['a-plugin'], [], 'replace']]);
 
     const withoutTags = buildPluginMenu({ name: 'b-plugin', names: ['b-plugin'] }, t, STATE);
     assert.equal(byId(withoutTags, 'tag-clear').disabled, true);
+    assert.equal(byId(withoutTags, 'tag-clear').children, undefined);
 });
 
-test('启停项：全启用时是「停用」且标 danger，否则是「启用」', async () => {
+test('启停项：两级确认；全启用时是「停用」且标 danger，否则是「启用」', async () => {
     box.api.calls.length = 0;
     const allOn = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin'] }, t, STATE);
     const powerOn = byId(allOn, 'power');
     assert.equal(powerOn.label, '停用');
     assert.equal(powerOn.danger, true);
-    await powerOn.run();
+    assert.equal(powerOn.run, undefined, '修复前点了就直接 bulkToggle(confirm=true)');
+    assert.equal(powerOn.children[0].label, '确认停用「a-plugin」');
+    await powerOn.children[0].run();
     assert.deepEqual(box.api.calls, [['bulkToggle', ['a-plugin'], false, true]]);
 
     box.api.calls.length = 0;
@@ -189,8 +202,16 @@ test('启停项：全启用时是「停用」且标 danger，否则是「启用�
     const powerOff = byId(someOff, 'power');
     assert.equal(powerOff.label, '启用');
     assert.notEqual(powerOff.danger, true, '「启用」不是危险动作，不该标红');
-    await powerOff.run();
+    await powerOff.children[0].run();
     assert.deepEqual(box.api.calls, [['bulkToggle', ['b-plugin'], true, true]]);
+});
+
+test('启停项：多选时确认文案带上数量，避免「以为只改一行」', () => {
+    const actions = buildPluginMenu({ name: 'a-plugin', names: ['a-plugin', 'b-plugin'] }, t, STATE);
+    const item = byId(actions, 'power');
+    assert.equal(item.label, '启用（2）');
+    assert.equal(item.children[0].label, '确认启用这 2 个插件');
+    assert.equal(item.children.length, 1);
 });
 
 test('一项都查不到插件时不崩：标签项照出，启停项退化成「启用」', () => {
@@ -487,7 +508,7 @@ test('卸载项：一次选多个时不给卸载入口（一次删一堆太危�
     assert.equal(byId(actions, 'remove-blocked'), undefined);
 });
 
-test('标签菜单：分组标题上带整组开关，一次作用于该组全部插件', async () => {
+test('标签菜单：分组标题上带整组开关，两级确认后一次作用于该组全部插件', async () => {
     const state = {
         tags: TAGS,
         palette: [],
@@ -501,7 +522,9 @@ test('标签菜单：分组标题上带整组开关，一次作用于该组全�
     const item = byId(actions, 'power');
     assert.ok(item, '应出现整组开关');
     assert.equal(item.label, '停用（2）');
-    await item.run();
+    assert.equal(item.run, undefined, '整组启停不能点一下就发生');
+    assert.equal(item.children[0].label, '确认停用这 2 个插件');
+    await item.children[0].run();
     assert.deepEqual(box.api.calls.at(-1), ['bulkToggle', ['a-plugin', 'b-plugin'], false, true]);
 });
 
