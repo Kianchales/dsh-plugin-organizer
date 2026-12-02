@@ -201,3 +201,47 @@ test('颜色跟着走：不传就用默认灰，传了调色板色就用它', as
     const picked = await call(CREATE, { plugins: ['alpha-plugin'], name: 'RedColored', color: 'red' });
     assert.equal(picked.body.tag.color, '#e5484d');
 });
+
+/* ------------------------------------------------------------------ */
+
+/**
+ * 标签管理卡片（`POST /tag`）也改成「只填名字」了。
+ *
+ * 以前这里和右键菜单两套门槛：卡片要人先想一个英文 id，菜单只要名字。同一个功能
+ * 不该有两种难度，所以 id 统一由后端派生 —— 这两条用例锁住派生仍然生效，以及显式
+ * 传 id 的老路子（脚本、测试）没被顺手删掉。
+ */
+const TAG = '/api/dsh-plugin-organizer/tag';
+
+test('标签管理里新建：只给名字也能建，id 由后端派生', async () => {
+    const got = await call(TAG, { action: 'create', name: 'Ops Tools', color: 'blue' });
+    assert.equal(got.status, 200);
+    const created = got.body.tags.find((tag) => tag.name === 'Ops Tools');
+    assert.ok(created !== undefined, '注册表里该出现这个标签');
+    assert.equal(created.id, 'ops-tools', 'id 该从名字派生，界面不再让人填');
+    assert.equal(created.color, '#4c8dff');
+});
+
+test('标签管理里新建：显式给 id 仍然有效（脚本/测试留的口子）', async () => {
+    const got = await call(TAG, { action: 'create', id: 'scripted-id', name: 'Scripted' });
+    assert.equal(got.status, 200);
+    const created = got.body.tags.find((tag) => tag.id === 'scripted-id');
+    assert.ok(created !== undefined);
+    assert.equal(created.name, 'Scripted');
+});
+
+test('标签管理里新建：显式给的 id 不合法时报 bad-tag-id，而不是悄悄换一个', async () => {
+    const before = (await fetchState()).body.tags.length;
+    const got = await call(TAG, { action: 'create', id: 'Bad Id!', name: 'Nope' });
+    assert.equal(got.status, 400);
+    assert.equal(got.body.code, 'bad-tag-id');
+    assert.equal((await fetchState()).body.tags.length, before, '失败不能留下标签');
+});
+
+test('标签管理里新建：重名 id 报 409，不覆盖已有标签', async () => {
+    const got = await call(TAG, { action: 'create', id: 'ops-tools', name: 'Duplicate' });
+    assert.equal(got.status, 409);
+    assert.equal(got.body.code, 'tag-exists');
+    const kept = (await fetchState()).body.tags.find((tag) => tag.id === 'ops-tools');
+    assert.equal(kept.name, 'Ops Tools', '不能把已存在的标签改名');
+});
