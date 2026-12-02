@@ -45,10 +45,10 @@ async function collectRoutes() {
     return registered;
 }
 
-test('21 条端点全部注册', async () => {
+test('16 条端点全部注册', async () => {
     const routes = await collectRoutes();
     const paths = routes.map((route) => route.path);
-    assert.equal(routes.length, 21, `应为 21 条路由，实际 ${routes.length}：${JSON.stringify(paths)}`);
+    assert.equal(routes.length, 16, `应为 16 条路由，实际 ${routes.length}：${JSON.stringify(paths)}`);
 });
 
 test('端点路径与预期一一对应', async () => {
@@ -65,11 +65,6 @@ test('端点路径与预期一一对应', async () => {
         '/api/dsh-plugin-organizer/bulkTags',
         '/api/dsh-plugin-organizer/bulkToggle',
         '/api/dsh-plugin-organizer/createTag',
-        '/api/dsh-plugin-organizer/updates',
-        '/api/dsh-plugin-organizer/checkUpdates',
-        '/api/dsh-plugin-organizer/update',
-        '/api/dsh-plugin-organizer/job',
-        '/api/dsh-plugin-organizer/cancelJob',
         '/api/dsh-plugin-organizer/catalog',
         '/api/dsh-plugin-organizer/catalogSource',
         // GET 列摘要与 POST 执行动作各一条，所以这个路径出现两次。

@@ -11,7 +11,6 @@ import {
     resetBuiltinCatalogCache,
 } from '../lib/catalog.js';
 import { buildPresetSnapshot, diffPreset, normalizePresets } from '../lib/preset.js';
-import { UpdateHub, compareVersions, pickUpdateTarget } from '../lib/updates.js';
 
 /* ---------------- 双语目录 ---------------- */
 
@@ -162,64 +161,4 @@ test('快照列表：去重、按创建时间倒序、脏数据丢弃', () => {
         'nonsense',
     ]);
     assert.deepEqual(list.map((item) => item.name), ['B', 'A']);
-});
-
-/* ---------------- 更新检查 ---------------- */
-
-test('版本比较：数字位按数值、正式版高于预发布、容忍 v 前缀', () => {
-    assert.ok(compareVersions('1.10.0', '1.9.0') > 0);
-    assert.ok(compareVersions('1.0.0-rc.1', '1.0.0') < 0);
-    assert.ok(compareVersions('v2.0.0', '1.99.99') > 0);
-    assert.equal(compareVersions('1.2.3', '1.2.3'), 0);
-});
-
-test('挑版本：优先正式版里最高的那个，不把预发布当默认升级目标', () => {
-    const list = {
-        status: 'listed',
-        installed: '1.0.0',
-        versions: [
-            { version: '1.0.0', prerelease: false },
-            { version: '1.2.0', prerelease: false },
-            { version: '2.0.0-rc.1', prerelease: true },
-        ],
-    };
-    const target = pickUpdateTarget(list, '1.0.0');
-    assert.equal(target.ok, true);
-    assert.equal(target.update, true);
-    assert.equal(target.latest, '1.2.0');
-});
-
-test('挑版本：已是最新就明确说不用升，服务端拒绝就透传原因', () => {
-    const upToDate = pickUpdateTarget({ status: 'listed', versions: [{ version: '1.2.0' }] }, '1.2.0');
-    assert.deepEqual(upToDate, { ok: true, update: false, installed: '1.2.0', latest: '1.2.0' });
-
-    const refused = pickUpdateTarget({ status: 'refused', problem: 'network', reason: '连不上 registry' }, '1.0.0');
-    assert.equal(refused.ok, false);
-    assert.equal(refused.problem, 'network');
-    assert.equal(refused.reason, '连不上 registry');
-
-    assert.equal(pickUpdateTarget({ status: 'listed', versions: [] }, '1.0.0').problem, 'not-found');
-});
-
-test('更新中心：宿主没给 pluginManager 时整块不可用，且不抛错', () => {
-    const hub = new UpdateHub({ getManager: () => undefined });
-    assert.equal(hub.available(), false);
-    assert.equal(hub.status(), null);
-    assert.equal(hub.cancel(), false);
-    const started = hub.startCheck(['a-plugin']);
-    assert.equal(started.ok, false);
-    assert.equal(started.code, 'unavailable');
-});
-
-test('更新中心：同一时刻只跑一个任务，第二次直接回 busy', () => {
-    const hub = new UpdateHub({ getManager: () => ({ listBundles: async () => [], listVersions: async () => ({ status: 'listed', versions: [] }) }) });
-    assert.equal(hub.available(), true);
-    const first = hub.startCheck(['a-plugin']);
-    assert.equal(first.ok, true);
-    assert.equal(first.job.running, true);
-
-    const second = hub.startCheck(['a-plugin']);
-    assert.equal(second.ok, false);
-    assert.equal(second.code, 'busy');
-    hub.cancel();
 });
