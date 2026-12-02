@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>dsh-plugin-organizer · UI 风格预览</title>
+<style>
+  /* ---------- 页面外壳（不属于任何方案） ---------- */
+  :root {
+    --page-bg: #0b0b0c; --page-fg: #e7e7e8; --page-mut: #8b8d94;
+    --page-line: rgba(255, 255, 255, 0.10); --page-card: #131315;
+  }
+  html[data-theme="light"] {
+    --page-bg: #f6f6f4; --page-fg: #1a1a1c; --page-mut: #6b6d74;
+    --page-line: rgba(0, 0, 0, 0.10); --page-card: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px clamp(16px, 4vw, 56px) 80px;
+    background: var(--page-bg); color: var(--page-fg);
+    font: 400 14px/1.65 ui-sans-serif, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 8px; }
+  h1 { margin: 0; font-size: 21px; font-weight: 650; letter-spacing: -0.02em; }
+  .lead { margin: 6px 0 0; color: var(--page-mut); font-size: 13px; max-width: 62ch; }
+  .toolbar { display: flex; gap: 8px; align-items: center; }
+  .toolbar button {
+    appearance: none; cursor: pointer; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid var(--page-line); background: var(--page-card); color: var(--page-fg); font-size: 12.5px;
+  }
+  .toolbar button[aria-pressed="true"] { border-color: #6d7cff; box-shadow: 0 0 0 1px #6d7cff inset; }
+  .grid { display: grid; gap: 26px; margin-top: 26px; }
+  .panel {
+    border: 1px solid var(--page-line); border-radius: 14px; background: var(--page-card);
+    overflow: hidden;
+  }
+  .panel-head {
+    display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    padding: 14px 18px; border-bottom: 1px solid var(--page-line);
+  }
+  .panel-head b { font-size: 14px; letter-spacing: -0.01em; }
+  .panel-head span { color: var(--page-mut); font-size: 12.5px; }
+  .panel-head .pick { margin-left: auto; font-size: 12px; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--page-line); background: transparent; color: var(--page-fg); cursor: pointer; }
+  .panel-head .pick:hover { border-color: #6d7cff; }
+  .panel-body { padding: 18px; }
+  .rec { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #6d7cff22; color: #9aa4ff; border: 1px solid #6d7cff55; }
+
+  /* ---------- 方案 A：克制极简（Linear / Vercel 派） ---------- */
+  .s-a {
+    --bg: #08090a; --surface: #0e0f11; --surface-2: #15171a; --line: rgba(255,255,255,.075);
+    --fg: #e8e8ea; --mut: #8a8f98; --faint: #62666d; --accent: #5e6ad2; --ok: #4cb782; --warn: #d4a72c;
+    --radius: 6px; --radius-sm: 4px; --shadow: none; --row-gap: 0;
+  }
+  html[data-theme="light"] .s-a {
+    --bg: #fbfbfa; --surface: #ffffff; --surface-2: #f3f3f1; --line: rgba(0,0,0,.085);
+    --fg: #1b1c1e; --mut: #6b7076; --faint: #8d9299; --accent: #5e6ad2; --ok: #2e8b62; --warn: #9a7413;
+  }
+
+  /* ---------- 方案 B：Fluent 2 ---------- */
+  .s-b {
+    --bg: #1b1a19; --surface: #242322; --surface-2: #2e2c2a; --line: rgba(255,255,255,.10);
+    --fg: #f3f2f1; --mut: #b9b6b3; --faint: #8f8b87; --accent: #4c8dff; --ok: #6ccb8a; --warn: #e9b64a;
+    --radius: 8px; --radius-sm: 4px; --shadow: 0 1px 2px rgba(0,0,0,.30), 0 0 1px rgba(0,0,0,.35);
+  }
+  html[data-theme="light"] .s-b {
+    --bg: #f3f2f1; --surface: #ffffff; --surface-2: #faf9f8; --line: rgba(0,0,0,.09);
+    --fg: #242424; --mut: #5c5c5c; --faint: #8a8a8a; --accent: #0f6cbd; --ok: #107c41; --warn: #9d5d00;
+    --shadow: 0 1px 2px rgba(0,0,0,.10), 0 0 1px rgba(0,0,0,.12);
+  }
+
+  /* ---------- 方案 C：Material 3 Expressive ---------- */
+  .s-c {
+    --bg: #141218; --surface: #211f26; --surface-2: #2b2831; --line: transparent;
+    --fg: #e6e0e9; --mut: #cac4d0; --faint: #938f99; --accent: #d0bcff; --ok: #b8e6c1; --warn: #ffd8a8;
+    --radius: 22px; --radius-sm: 14px; --shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+  html[data-theme="light"] .s-c {
+    --bg: #f4eefa; --surface: #ffffff; --surface-2: #ebe4f0; --line: transparent;
+    --fg: #1d1b20; --mut: #49454f; --faint: #79747e; --accent: #6750a4; --ok: #386a20; --warn: #8a5300;
+    --shadow: 0 1px 2px rgba(29,27,32,.10), 0 1px 3px 1px rgba(29,27,32,.06);
+  }
+
+  /* ---------- 方案 D：瑞士网格 / 编辑式 ---------- */
+  .s-d {
+    --bg: #0d0d0d; --surface: #0d0d0d; --surface-2: #151515; --line: #3a3a3a;
+    --fg: #f2f2f2; --mut: #a8a8a8; --faint: #7a7a7a; --accent: #ff4d3d; --ok: #57d68a; --warn: #ffc44d;
+    --radius: 0px; --radius-sm: 0px; --shadow: none;
+  }
+  html[data-theme="light"] .s-d {
+    --bg: #fbf9f4; --surface: #fbf9f4; --surface-2: #f1eee6; --line: #111111;
+    --fg: #111111; --mut: #4a4a4a; --faint: #6e6e6e; --accent: #d81e0a; --ok: #167c3c; --warn: #8a5a00;
+  }
+
+  /* ---------- 方案 E：Bento 卡片 ---------- */
+  .s-e {
+    --bg: #0a0a0b; --surface: #141416; --surface-2: #1b1b1e; --line: rgba(255,255,255,.09);
+    --fg: #ededf0; --mut: #9b9ba3; --faint: #70707a; --accent: #7c5cff; --ok: #45c98a; --warn: #f0b24a;
+    --radius: 16px; --radius-sm: 10px; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(124,92,255,.28);
+  }
+  html[data-theme="light"] .s-e {
+    --bg: #f7f7fa; --surface: #ffffff; --surface-2: #f0f0f5; --line: rgba(0,0,0,.08);
+    --fg: #17171c; --mut: #61616b; --faint: #8a8a95; --accent: #5b3df5; --ok: #14875a; --warn: #9a6b00;
+    --shadow: 0 1px 2px rgba(16,16,30,.06), 0 10px 24px -14px rgba(91,61,245,.35);
+  }
+
+  /* ---------- 共用结构（同一份 DOM，五种皮肤） ---------- */
+  .skin {
+    background: var(--bg); color: var(--fg); border-radius: 12px; padding: 16px 18px 18px;
+    font-size: 13px; line-height: 1.6;
+  }
+  .skin .org { display: flex; flex-direction: column; gap: 12px; }
+  .skin .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .skin .title { margin: 0; font-size: 15px; font-weight: 600; }
+  .skin .sub { margin: 3px 0 0; color: var(--mut); font-size: 12.5px; max-width: 70ch; }
+  .skin .meta { margin: 5px 0 0; color: var(--faint); font-size: 11.5px; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+  .skin .ghost {
+    appearance: none; cursor: pointer; font: inherit; font-size: 12px; padding: 5px 11px;
+    border-radius: var(--radius-sm); border: 1px solid var(--line); background: transparent; color: var(--fg);
+  }
+  .skin .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .skin .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--mut);
+    font-size: 12px; background: transparent; cursor: pointer;
+  }
+  .skin .chip .dot { width: 7px; height: 7px; border-radius: 999px; flex: none; }
+  .skin .chip .n { color: var(--faint); font-variant-numeric: tabular-nums; }
+  .skin .chip.on { color: var(--fg); }
+  .skin .filters { display: flex; gap: 8px; align-items: center; }
+  .skin .search {
+    flex: 1 1 auto; font: inherit; font-size: 12.5px; padding: 6px 10px; color: var(--fg);
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); outline: none;
+  }
+  .skin .bulk {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px;
+    padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  }
+  .skin .sel { color: var(--fg); font-weight: 600; }
+  .skin .grouphead { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  .skin .badge {
+    padding: 1px 9px; border-radius: var(--radius-sm); font-size: 11.5px; font-weight: 600; color: #fff;
+  }
+  .skin .count { color: var(--faint); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .skin .list { display: flex; flex-direction: column; }
+  .skin .row {
+    display: grid; align-items: center; gap: 10px;
+    grid-template-columns: 14px 8px minmax(88px, 132px) minmax(120px, 1fr) minmax(56px, 92px) minmax(90px, 1fr) 18px 44px;
+    padding: 6px 2px;
+  }
+  .skin .box { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid var(--line); margin: 0; }
+  .skin .box:checked { background: var(--accent); border-color: var(--accent); }
+  .skin .state { width: 7px; height: 7px; border-radius: 999px; }
+  .skin .state.on { background: var(--ok); }
+  .skin .state.off { background: var(--faint); }
+  .skin .cn { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .skin .pkg { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 11.5px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .skin .ver { color: var(--faint); }
+  .skin .author { color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .skin .tags { display: flex; gap: 5px; flex-wrap: wrap; }
+  .skin .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 1px 7px; border-radius: 999px; color: var(--mut); border: 1px solid var(--line); }
+  .skin .tag .dot { width: 6px; height: 6px; border-radius: 999px; }
+  .skin .caret { color: var(--faint); font-size: 11px; text-align: center; }
+  .skin .switch { width: 30px; height: 17px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); position: relative; }
+  .skin .switch::after { content: ""; position: absolute; top: 1.5px; left: 1.5px; width: 12px; height: 12px; border-radius: 999px; background: var(--faint); }
+  .skin .switch.on { background: var(--accent); border-color: var(--accent); }
+  .skin .switch.on::after { left: auto; right: 1.5px; background: #fff; }
+
+  /* A：行之间只用发丝线，无内边距、无圆角卡，字号更紧 */
+  .s-a .skin { font-size: 12.5px; }
+  .s-a .row { border-bottom: 1px solid var(--line); padding: 4px 2px; gap: 8px; }
+  .s-a .row:hover { background: var(--surface); }
+  .s-a .chip { border-color: transparent; padding: 3px 8px; }
+  .s-a .chip.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; color: var(--fg); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .s-a .bulk { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+  .s-a .tag { border-color: transparent; background: var(--surface-2); }
+  .s-a .switch { width: 26px; height: 15px; }
+  .s-a .switch::after { width: 10px; height: 10px; }
+  .s-a .badge { border-radius: 4px; padding: 0 7px; font-size: 11px; }
+  .s-a .search { background: transparent; }
+
+  /* B：卡片式行 + 柔和投影，选中用左侧强调条 */
+  .s-b .row { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 2px 6px rgba(0,0,0,.22), 0 0 1px rgba(0,0,0,.5); padding: 7px 10px; margin-bottom: 6px; }
+  .s-b .row:has(.box:checked) { box-shadow: inset 3px 0 0 var(--accent), 0 2px 6px rgba(0,0,0,.22); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+  .s-b .chip.on { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--fg); }
+  .s-b .bulk { box-shadow: var(--shadow); }
+
+  /* C：大圆角、填充式 chip、tonal 容器 */
+  .s-c .chip { border: none; background: var(--surface-2); border-radius: 999px; padding: 6px 13px; }
+  .s-c .chip.on { background: var(--accent); color: #1d1b20; font-weight: 600; }
+  .s-c .chip.on .n { color: #1d1b20; opacity: .7; }
+  .s-c .row { background: var(--surface); border: none; border-radius: var(--radius-sm); padding: 9px 12px; margin-bottom: 8px; box-shadow: var(--shadow); }
+  .s-c .badge { border-radius: 999px; padding: 3px 12px; }
+  .s-c .bulk { background: var(--surface); border: none; border-radius: var(--radius-sm); }
+  .s-c .search { border-radius: 999px; border: none; background: var(--surface-2); }
+  .s-c .tag { border: none; background: var(--surface-2); border-radius: 999px; }
+  .s-c .title { font-size: 17px; letter-spacing: -.01em; }
+
+  /* D：无圆角、可见网格线、等宽小标题、编号感 */
+  .s-d .skin { }
+  .s-d .title { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 700; }
+  .s-d .sub { font-size: 12.5px; }
+  .s-d .chips { gap: 0; border: 1px solid var(--line); }
+  .s-d .chip { border: none; border-right: 1px solid var(--line); border-radius: 0; padding: 6px 12px; }
+  .s-d .chip.on { background: var(--fg); color: var(--bg); }
+  .s-d .chip.on .n { color: var(--bg); opacity: .6; }
+  .s-d .grouphead { border-top: 2px solid var(--fg); padding-top: 6px; margin-top: 4px; }
+  .s-d .badge { border-radius: 0; font-family: ui-monospace, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; font-size: 10.5px; }
+  .s-d .row { border-bottom: 1px solid var(--line); }
+  .s-d .row:hover { background: var(--surface-2); }
+  .s-d .cn { font-weight: 600; }
+  .s-d .bulk { border-radius: 0; border-color: var(--fg); }
+  .s-d .search, .s-d .ghost, .s-d .tag, .s-d .box { border-radius: 0; }
+
+  /* E：网格卡片（Bento） */
+  .s-e .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+  .s-e .row {
+    grid-template-columns: 14px 8px 1fr 44px; grid-template-areas: "box state cn switch" ". . pkg pkg" ". . tags tags"; gap: 4px 8px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow);
+  }
+  .s-e .row .box { grid-area: box; }
+  .s-e .row .state { grid-area: state; }
+  .s-e .row .cn { grid-area: cn; font-size: 13.5px; }
+  .s-e .row .pkg { grid-area: pkg; }
+  .s-e .row .tags { grid-area: tags; margin-top: 2px; }
+  .s-e .row .author, .s-e .row .caret { display: none; }
+  .s-e .row .switch { grid-area: switch; justify-self: end; }
+  .s-e .chip { border-radius: 999px; }
+  .s-e .chip.on { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); color: var(--fg); }
+  .s-e .badge { border-radius: 999px; }
+  .s-e .bigcount { font-size: 26px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+  .s-e .grouphead { gap: 10px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>dsh-plugin-organizer · UI 风格预览</h1>
+      <p class="lead">
+        同一份结构、五种皮肤。真机上它们共用一套 DOM 与交互，所以这里刻意只用 CSS 区分风格 ——
+        切换深浅色看看哪种在两种模式下都站得住。
+      </p>
+    </div>
+    <div class="toolbar">
+      <button id="theme" aria-pressed="false">切换浅色</button>
+      <button id="all">全部展开对比</button>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+
+<script>
+// 支持直接用 ui-preview.html#light 打开浅色模式（截图/分享用）
+if (location.hash === "#light") document.documentElement.dataset.theme = "light";
+
+const STYLES = [
+  { id: "a", name: "A · 克制极简", ref: "Linear / Vercel", rec: true,
+    note: "低饱和 + 发丝线 + 高密度；强调色只出现在「选中」和主按钮上。最像 DSH 自己。" },
+  { id: "b", name: "B · Fluent 2", ref: "Microsoft Fluent 2",
+    note: "卡片化行 + 柔和投影 + 8px 圆角；层级靠 elevation，选中靠染色底。" },
+  { id: "c", name: "C · Material 3 Expressive", ref: "Google M3",
+    note: "大圆角 + 填充式 chip + tonal 容器；最「现代」，但和 DSH 的克制风差得最远。" },
+  { id: "d", name: "D · 瑞士网格", ref: "Swiss / Editorial",
+    note: "零圆角 + 可见网格线 + 等宽大写小标题；信息感最强，也最「硬」。" },
+  { id: "e", name: "E · Bento 卡片", ref: "Bento Grid",
+    note: "每个插件一张卡、两列铺开；适合插件少的时候，20+ 个会翻很久。" },
+];
+
+const TAGS = [
+  { id: "", name: "全部", n: 22, color: null },
+  { id: "ops", name: "运维", n: 6, color: "#4caf7d" },
+  { id: "market", name: "市场", n: 3, color: "#e5484d" },
+  { id: "ui", name: "界面", n: 4, color: "#7c5cff" },
+  { id: "session", name: "会话", n: 2, color: "#2f9e9e" },
+  { id: "mcp", name: "MCP", n: 1, color: "#4c8dff" },
+  { id: "none", name: "未分类", n: 6, color: null },
+];
+
+const PLUGINS = [
+  { cn: "上下文", pkg: "dsh-context", alias: "", ver: "0.3.1", author: "DSH 内置", tags: [["ops", "运维", "#4caf7d"]], on: true, checked: false },
+  { cn: "插件市场Pro", pkg: "dsh-market-pro", alias: "market-pro", ver: "2.4.0", author: "DSH Market", tags: [["market", "市场", "#e5484d"], ["ops", "运维", "#4caf7d"]], on: true, checked: true },
+  { cn: "配置管理器", pkg: "dsh-config-manager", alias: "config", ver: "1.9.2", author: "Community", tags: [["ops", "运维", "#4caf7d"]], on: false, checked: true },
+  { cn: "Web 应用运行支持", pkg: "@deepseek-ai/dsh-web-app", alias: "", ver: "0.2.2", author: "DSH 内置", tags: [], on: true, checked: false },
+];
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function chips() {
+  return TAGS.map((t, i) => `
+    <button class="chip${i === 1 ? " on" : ""}">
+      ${t.color ? `<span class="dot" style="background:${t.color}"></span>` : ""}
+      ${esc(t.name)} <span class="n">${t.n}</span>
+    </button>`).join("");
+}
+
+function row(p) {
+  const tags = p.tags.length === 0
+    ? `<span class="tag" style="color:var(--faint)">未分类</span>`
+    : p.tags.map(([, name, color]) => `<span class="tag"><span class="dot" style="background:${color}"></span>${esc(name)}</span>`).join("");
+  return `
+    <div class="row">
+      <input class="box" type="checkbox" ${p.checked ? "checked" : ""} />
+      <span class="state ${p.on ? "on" : "off"}"></span>
+      <span class="cn">${esc(p.cn)}</span>
+      <span class="pkg">${esc(p.pkg)}${p.alias ? `<span class="ver"> · ${esc(p.alias)}</span>` : ""} <span class="ver">v${p.version ?? p.ver}</span></span>
+      <span class="author">${esc(p.author)}</span>
+      <span class="tags">${tags}</span>
+      <span class="caret">▾</span>
+      <span class="switch ${p.on ? "on" : ""}"></span>
+    </div>`;
+}
+
+function panel(style) {
+  const big = style.id === "e";
+  return `
+  <section class="panel">
+    <div class="panel-head">
+      <b>${esc(style.name)}</b>
+      <span>参考：${esc(style.ref)}</span>
+      ${style.rec ? '<span class="rec">推荐</span>' : ""}
+      <button class="pick" data-pick="${style.id}">选这个</button>
+    </div>
+    <div class="panel-body">
+      <p class="lead" style="margin:0 0 14px">${esc(style.note)}</p>
+      <div class="skin s-${style.id}">
+        <div class="org">
+          <div class="head">
+            <div>
+              <h3 class="title">插件分类管理</h3>
+              <p class="sub">给已安装插件打标签（标签就是分类，一个插件可以有多个），写备注，一键启停。</p>
+              <p class="meta">C:\\Users\\…\\profiles\\desktop · ${big ? "" : "22 个插件 · "}上次更新 12:04</p>
+            </div>
+            <button class="ghost">刷新</button>
+          </div>
+          <div class="chips">${chips()}</div>
+          <div class="filters">
+            <input class="search" placeholder="搜索名称、作者、标签、备注…" />
+            <button class="ghost">按标签分组</button>
+          </div>
+          <div class="bulk"><span class="sel">已选 2 个插件</span> · 其中 1 个不在当前筛选里</div>
+          <div class="grouphead">
+            ${big ? '<span class="bigcount">运维</span>' : '<span class="badge" style="background:#4caf7d">运维</span>'}
+            <span class="count">2/3 已停用</span>
+            <button class="ghost" style="margin-left:auto">整组启用或停用</button>
+          </div>
+          <div class="list">${PLUGINS.map(row).join("")}</div>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+document.getElementById("grid").innerHTML = STYLES.map(panel).join("");
+
+const themeBtn = document.getElementById("theme");
+themeBtn.textContent = document.documentElement.dataset.theme === "light" ? "切换深色" : "切换浅色";
+themeBtn.addEventListener("click", () => {
+  const light = document.documentElement.dataset.theme === "light";
+  document.documentElement.dataset.theme = light ? "dark" : "light";
+  themeBtn.textContent = light ? "切换浅色" : "切换深色";
+  themeBtn.setAttribute("aria-pressed", String(!light));
+});
+
+document.querySelectorAll(".pick").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const id = btn.dataset.pick;
+    const name = STYLES.find((s) => s.id === id).name;
+    btn.textContent = `已选 ${id.toUpperCase()}`;
+    document.title = `已选：${name}`;
+    const box = document.createElement("div");
+    box.textContent = `已记录：${name}（把这句话发给我就行）`;
+    box.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#6d7cff;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;z-index:9";
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 2600);
+  });
+});
+</script>
+</body>
+</html>
