@@ -3,7 +3,9 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本：
 **打标签的方式变了就是 minor**，只补文案/文档是 patch。
 
-## [未发布]
+## [0.15.0] - 2026-12-03
+
+首个公开发布（npm 与 DSH Market Pro 目录）。如果从 0.14.2 升级，下面这一批就是全部差异。
 
 ### 修复
 

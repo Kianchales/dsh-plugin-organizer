@@ -5,7 +5,7 @@
 > **一个维度就够**：早期版本同时有「分组（单选）」和「标签（多选）」，两套语义重叠、用户要记两次。现在**标签即分类**，一个插件可以贴多个标签，筛选、卡片、按标签分组列示全部围绕这一套。
 
 - 目标 DSH：`>=0.2.2-rc.1 <0.3.0`（本机 0.2.2-rc.5）
-- 当前版本：`0.14.2`
+- 当前版本：`0.15.0`
 - 状态：**已安装（junction 到本目录），改动重启 DSH 生效**
 
 > **标签交互对齐 [WH3-Mod-Manager](https://github.com/Shazbot/WH3-Mod-Manager)**：分类是用户自定义的有序注册表、每个分类一色、组头带彩色徽章与计数、整组一键启停。差异只有一处 —— 我们用 ↑/↓ 排序而不是拖拽（不引入拖拽库，键盘也能用）。打标签本身照 WH3 的做法做成**右键菜单**，不用先点 ▾ 展开再进选择器；**插件和标签都能右键**：插件行管「贴哪个标签」，标签本身管「这个名字/颜色/要不要留」。
@@ -52,11 +52,20 @@
 ## 三、安装
 
 ```bash
-# 方式一：DSH 内置（推荐）
-# plugin_manager install_bundle，target 指向本仓库（或 npm 包名）
-# 方式二：CLI
-dsh plugin --profile desktop add "<本仓库路径>"
+# 方式一：npm（发布后，推荐）
+dsh plugin --profile desktop add dsh-plugin-organizer
+
+# 方式二：Git 仓库（不依赖 npm 发布）
+dsh plugin --profile desktop add https://github.com/Kianchales/dsh-plugin-organizer
+
+# 方式三：本地目录调试
+dsh plugin --profile desktop add link:<本仓库路径>
 ```
+
+也可以让 agent 调 `plugin_manager install_bundle`，target 传 npm 包名、上面的 Git 地址或本仓库路径。
+
+**它会写你 profile 里的哪些文件**：启停插件会改写 profile 的 `cordis.patch.yml`（每次写前自动生成 `.bak-<时间戳>` 备份，恢复时只增删自己那一行）；标签、中文名/别称/作者、备注、预设存在 `~/.dsh/plugin-organizer/state.json`（写入走临时文件 + rename，带跨进程锁）。不动任何插件包本身的文件。手动回滚：把 `.bak-*` 复制回 `cordis.patch.yml`，或删掉对应 `disabled: true` 行后重启 DSH。
+
 
 开发时推荐用目录联接（junction）把插件挂进 profile，这样改源码即时可见：
 

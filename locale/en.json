@@ -2,6 +2,6 @@
   "meta": {
     "title": "Plugin Organizer",
     "description": "Tag installed plugins (a tag is a category, and a plugin may carry several), with Chinese display names, aliases, authors, per-plugin notes, tag filtering and grouping, plus one-click enable/disable through the patch layer.",
-    "detail": "The host half scans the active profile's dsh.profile.bundles plus each bundle's cordis.patch.yml to build the inventory, child-plugin attribution and enabled state. Tags, display names, aliases, authors and notes live in a local data file; plugins themselves are untouched."
+    "detail": "docs/DETAIL.md"
   }
 }

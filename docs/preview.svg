@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-labelledby="po-title po-desc">
+  <title id="po-title">Plugin Organizer</title>
+  <desc id="po-desc">Installed plugins grouped by colored tags, with group headers, per-row tag chips, enable switches and a batch action bar.</desc>
+  <rect width="640" height="300" fill="#f6f8fb"/>
+
+  <!-- search / toolbar -->
+  <rect x="24" y="20" width="592" height="32" rx="8" fill="#ffffff" stroke="#e3e8f0"/>
+  <circle cx="46" cy="35" r="6" fill="none" stroke="#94a3b8" stroke-width="2"/>
+  <line x1="51" y1="40" x2="57" y2="46" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+  <rect x="68" y="31" width="150" height="10" rx="5" fill="#dfe5ee"/>
+
+  <!-- tag filter chips -->
+  <g>
+    <rect x="24" y="66" width="78" height="22" rx="11" fill="#eef3ff" stroke="#d8e3ff"/>
+    <circle cx="39" cy="77" r="4" fill="#4c8dff"/>
+    <rect x="50" y="73" width="40" height="8" rx="4" fill="#b9c7df"/>
+
+    <rect x="110" y="66" width="70" height="22" rx="11" fill="#eaf7f5" stroke="#d2ece7"/>
+    <circle cx="125" cy="77" r="4" fill="#2f9e9e"/>
+    <rect x="136" y="73" width="32" height="8" rx="4" fill="#b5d8d5"/>
+
+    <rect x="188" y="66" width="64" height="22" rx="11" fill="#fdf4e6" stroke="#f6e4c7"/>
+    <circle cx="203" cy="77" r="4" fill="#f5a623"/>
+    <rect x="214" y="73" width="26" height="8" rx="4" fill="#e4cda6"/>
+
+    <rect x="260" y="66" width="72" height="22" rx="11" fill="#fdeeee" stroke="#f6d6d6"/>
+    <circle cx="275" cy="77" r="4" fill="#e5484d"/>
+    <rect x="286" y="73" width="34" height="8" rx="4" fill="#e5bcbc"/>
+  </g>
+
+  <!-- group header -->
+  <rect x="24" y="100" width="592" height="28" rx="6" fill="#edf2fb"/>
+  <rect x="38" y="107" width="56" height="14" rx="7" fill="#4c8dff"/>
+  <rect x="102" y="110" width="92" height="8" rx="4" fill="#c3cfdf"/>
+  <rect x="500" y="111" width="38" height="6" rx="3" fill="#c3cfdf"/>
+  <rect x="552" y="106" width="40" height="16" rx="8" fill="#4c8dff"/>
+  <circle cx="582" cy="114" r="6" fill="#ffffff"/>
+
+  <!-- plugin rows -->
+  <g>
+    <rect x="24" y="136" width="592" height="26" rx="6" fill="#ffffff" stroke="#e8ecf3"/>
+    <rect x="38" y="144" width="10" height="10" rx="3" fill="#4c8dff"/>
+    <path d="M40.5 149.5 l2 2 l4 -4.5" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="58" y="145" width="122" height="8" rx="4" fill="#334155"/>
+    <rect x="188" y="145" width="82" height="8" rx="4" fill="#cbd5e1"/>
+    <rect x="282" y="143" width="44" height="12" rx="6" fill="#eef1f7"/>
+    <rect x="290" y="146" width="28" height="6" rx="3" fill="#b6c1d2"/>
+    <rect x="338" y="143" width="50" height="14" rx="7" fill="#e8f0ff"/>
+    <circle cx="347" cy="150" r="3" fill="#4c8dff"/>
+    <rect x="354" y="147" width="28" height="6" rx="3" fill="#b9c7df"/>
+    <rect x="394" y="143" width="42" height="14" rx="7" fill="#fdf1e0"/>
+    <circle cx="403" cy="150" r="3" fill="#f5a623"/>
+    <rect x="410" y="147" width="20" height="6" rx="3" fill="#e4cda6"/>
+    <rect x="552" y="141" width="40" height="16" rx="8" fill="#4c8dff"/>
+    <circle cx="582" cy="149" r="6" fill="#ffffff"/>
+  </g>
+  <g>
+    <rect x="24" y="166" width="592" height="26" rx="6" fill="#ffffff" stroke="#e8ecf3"/>
+    <rect x="38" y="174" width="10" height="10" rx="3" fill="#ffffff" stroke="#aab4c4"/>
+    <rect x="58" y="175" width="104" height="8" rx="4" fill="#334155"/>
+    <rect x="170" y="175" width="100" height="8" rx="4" fill="#cbd5e1"/>
+    <rect x="282" y="173" width="44" height="12" rx="6" fill="#eef1f7"/>
+    <rect x="290" y="176" width="28" height="6" rx="3" fill="#b6c1d2"/>
+    <rect x="338" y="173" width="44" height="14" rx="7" fill="#eaf7f5"/>
+    <circle cx="347" cy="180" r="3" fill="#2f9e9e"/>
+    <rect x="354" y="177" width="22" height="6" rx="3" fill="#b5d8d5"/>
+    <rect x="552" y="171" width="40" height="16" rx="8" fill="#4c8dff"/>
+    <circle cx="582" cy="179" r="6" fill="#ffffff"/>
+  </g>
+  <g>
+    <rect x="24" y="196" width="592" height="26" rx="6" fill="#ffffff" stroke="#e8ecf3"/>
+    <rect x="38" y="204" width="10" height="10" rx="3" fill="#ffffff" stroke="#aab4c4"/>
+    <rect x="58" y="205" width="132" height="8" rx="4" fill="#94a3b8"/>
+    <rect x="198" y="205" width="74" height="8" rx="4" fill="#d6dde8"/>
+    <rect x="282" y="203" width="44" height="12" rx="6" fill="#eef1f7"/>
+    <rect x="290" y="206" width="28" height="6" rx="3" fill="#c8d0dd"/>
+    <rect x="338" y="203" width="52" height="14" rx="7" fill="#fdeeee"/>
+    <circle cx="347" cy="210" r="3" fill="#e5484d"/>
+    <rect x="354" y="207" width="30" height="6" rx="3" fill="#e5bcbc"/>
+    <rect x="552" y="201" width="40" height="16" rx="8" fill="#dfe4ec"/>
+    <circle cx="560" cy="209" r="6" fill="#ffffff"/>
+  </g>
+
+  <!-- batch action bar -->
+  <rect x="24" y="240" width="592" height="36" rx="8" fill="#eef3ff" stroke="#d8e3ff"/>
+  <circle cx="44" cy="258" r="6" fill="#4c8dff"/>
+  <path d="M41.5 258 l1.8 1.8 l3.4 -3.6" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="64" cy="258" r="6" fill="#ffffff" stroke="#aab4c4"/>
+  <rect x="80" y="255" width="58" height="6" rx="3" fill="#b9c7df"/>
+  <rect x="518" y="249" width="80" height="18" rx="9" fill="#4c8dff"/>
+  <rect x="530" y="255" width="56" height="6" rx="3" fill="#ffffff" opacity="0.85"/>
+</svg>

@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-organizer",
-  "version": "0.14.2",
+  "version": "0.15.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -47,6 +47,9 @@
     "locale",
     "icon.svg",
     "cordis.patch.yml",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
+    "docs/preview.svg",
     "README.md"
   ],
   "engines": {
