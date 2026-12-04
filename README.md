@@ -52,20 +52,19 @@
 ## 三、安装
 
 ```bash
-# 方式一：npm（发布后，推荐）
-dsh plugin --profile desktop add dsh-plugin-organizer
-
-# 方式二：Git 仓库（不依赖 npm 发布）
+# 方式一：Git 仓库（推荐，当前可用，不依赖 npm 发布）
 dsh plugin --profile desktop add https://github.com/Kianchales/dsh-plugin-organizer
+
+# 方式二：npm（尚未发布，发布后可用）
+dsh plugin --profile desktop add dsh-plugin-organizer
 
 # 方式三：本地目录调试
 dsh plugin --profile desktop add link:<本仓库路径>
 ```
 
-也可以让 agent 调 `plugin_manager install_bundle`，target 传 npm 包名、上面的 Git 地址或本仓库路径。
+也可以让 agent 调 `plugin_manager install_bundle`，target 传上面的 Git 地址、npm 包名或本仓库路径。
 
 **它会写你 profile 里的哪些文件**：启停插件会改写 profile 的 `cordis.patch.yml`（每次写前自动生成 `.bak-<时间戳>` 备份，恢复时只增删自己那一行）；标签、中文名/别称/作者、备注、预设存在 `~/.dsh/plugin-organizer/state.json`（写入走临时文件 + rename，带跨进程锁）。不动任何插件包本身的文件。手动回滚：把 `.bak-*` 复制回 `cordis.patch.yml`，或删掉对应 `disabled: true` 行后重启 DSH。
-
 
 开发时推荐用目录联接（junction）把插件挂进 profile，这样改源码即时可见：
 
